@@ -1,91 +1,100 @@
 # VoiceGuard AI
 
-**AI Voice Agent Safety & Invariant Verification Platform** (Yubi Engineering Campus Challenge — Problem Statement 4)
+**Enterprise AI Voice Agent Safety, Invariant Verification & Real-Time Monitoring Platform**
 
-VoiceGuard AI is an end-to-end validation, auditing, and observability platform designed to evaluate autonomous voice agent conversation transcripts against deterministic safety policies, PII leakage rules, financial promises, harmful language, and formal system invariants, while computing bounded risk scores (`0–100`) and surfacing real-time insights through a React analytics dashboard.
+VoiceGuard AI evaluates autonomous voice agent conversations—both asynchronously from transcripts and synchronously in real time—against deterministic compliance policies, PII/privacy leakage rules, financial promise guardrails, prompt injection defenses, optional LLM semantic evaluation, and fail-safe system invariants. All audit logs, violations, and real-time sessions persist in PostgreSQL (Supabase) and stream to a modern dark/light cybersecurity React dashboard.
 
 ---
 
 ## Architecture
 
 ```text
-┌──────────────────────┐       HTTP /api/*        ┌──────────────────────────────────────────┐
-│  React + Vite SPA    │ ───────────────────────► │  FastAPI Backend (app/main.py)           │
-│  (Nginx Port 80 in   │                          │   ├─ API Routers (calls, analytics,        │
-│   Docker / 5173 dev) │                          │   │    policies, reports, benchmarks, health) │
-└──────────────────────┘                          │   ├─ Services (Audit, Masking, Analytics,  │
-                                                  │   │    Report)                             │
-                                                  │   ├─ Safety Engine (ContextAnalyzer,       │
-                                                  │   │    PII/Financial/Privacy/Harmful,      │
-                                                  │   │    PolicyRegistry, RiskScorer)         │
-                                                  │   ├─ InvariantChecker (Risk, State, Safety)│
-                                                  │   └─ SQLAlchemy ORM ──► SQLite (WAL Mode)  │
-                                                  └──────────────────────────────────────────┘
+┌───────────────────────────┐   HTTPS / WSS (/api/v1/*)   ┌───────────────────────────────────────────────────┐
+│  React 19 + Vite SaaS UI  │ ◄─────────────────────────► │  FastAPI Backend (backend/app/main.py)            │
+│  9 Views • Dark/Light     │                             │   ├─ REST & WS Routers                            │
+│  Live Alert Stream (WS)   │                             │   │    calls, analytics, violations, policies,      │
+└───────────────────────────┘                             │   │    reports, benchmarks, agent_guard, realtime   │
+                                                          │   ├─ Services (Audit, Realtime, Masking, Analytics) │
+┌───────────────────────────┐   Pre-TTS Gate (WS/REST)    │   ├─ Safety Engine                                  │
+│  External Voice Agent     │ ──────────────────────────► │   │    ContextAnalyzer, PII/Fin/Privacy/Harmful,    │
+│  (Twilio / LiveKit /      │ ◄── ALLOW / FLAG / BLOCK ── │   │    PolicyRegistry, RiskScorer, LLMEvaluator     │
+│   Pipecat / Vapi + STT)   │                             │   ├─ InvariantRegistry & Fail-Safe Checker          │
+└───────────────────────────┘                             │   └─ SQLAlchemy 2 + Alembic ──► Supabase PostgreSQL │
+                                                          └───────────────────────────────────────────────────┘
 ```
 
-### Key Engineering Design
-- **Deterministic Safety Core:** Critical safety checks and invariants execute deterministically without depending on probabilistic LLM APIs, while exposing an extensible [`SemanticClassifier`](file:///C:/Users/battala%20vijay%20bhaska/.gemini/antigravity/scratch/voiceguard-ai/backend/app/engine/base.py) protocol hook for future semantic augmentation.
-- **Privacy by Default:** Raw PII (phone numbers, Aadhaar-like 12-digit IDs, PAN, emails, Luhn-valid cards, SSNs, OTP/PIN/CVV secrets) is masked in violation `evidence`, API `CallDetailResponse` transcripts, validation error payloads, and exception logs, while preserving original audit records securely in SQLite.
-- **Transactional Idempotency:** Duplicate `call_id` submissions are prevented via database primary-key constraints and transactional `IntegrityError` handling (`409 Conflict` on single audits; savepoint-isolated deduplication on batch audits).
+### Key Engineering Principles
+- **Authoritative Deterministic Invariants:** Optional LLM semantic evaluation (`LLMSemanticsEvaluator`) enriches detection for indirect/ambiguous/prompt-injection violations, while critical deterministic safety invariants (`InvariantChecker`) remain authoritative and cannot be overridden by an LLM. Missing results, timeouts, or evaluation crashes fail closed (`BLOCK`).
+- **Privacy by Default (`TranscriptMaskingService`):** Raw PII (SSNs, PANs, Aadhaar numbers, Luhn-valid cards, emails, phone numbers, OTP/PIN/CVV secrets) is masked before leaving the API, before being sent to external LLM providers, and inside WebSocket alerts, UI transcripts, and `realtime_events`.
+- **Transactional Idempotency:** Duplicate submissions are prevented using database primary keys (`calls.call_id`) and composite unique constraints (`realtime_events.(conversation_id, event_id)`).
 
 ---
 
 ## Technology Stack
 
-- **Backend:** Python `3.13`, FastAPI `0.128.8`, Pydantic `2.14.4`, SQLAlchemy `2.1.9`, SQLite (WAL mode), Uvicorn `0.55.0`
+- **Backend:** Python `3.13`, FastAPI `0.128.8`, Pydantic `2.14.4`, SQLAlchemy `2.x`, Alembic, PostgreSQL (Supabase via `psycopg`) / SQLite (isolated tests), Uvicorn, WebSockets `16.0`, HTTPX
 - **Frontend:** React `19.3.1`, Vite `8.4.1`, Tailwind CSS `4.3.5`, React Router `7.18.7`, Recharts `3.11.3`, Axios `1.22.0`
-- **Testing & Benchmarking:** Pytest `9.2.0`, HTTPX `0.28.1`, Hypothesis `6.170.28`, psutil `7.2.2`
-- **Deployment:** Docker, Docker Compose, Nginx `1.27-alpine`
+- **Testing & Benchmarking:** Pytest `9.2.0`, Hypothesis `6.170.28`, Node Test Runner (`node --test`), `psutil`
 
 ---
 
-## Features
+## Features Implemented (Phases 1–5)
 
-1. **Transcript Ingestion & Idempotency:** Single (`POST /api/v1/calls/audit`) and bulk batch (`POST /api/v1/calls/batch`) ingestion with strict Pydantic v2 validation.
-2. **Context-Aware Safety Detection Engine:** Clause-level negation, refusal/disclaimer, hypothetical framing, quoting, and cross-turn affirmative promise analysis across Financial Safety, PII Exposure, Privacy Violations, and Harmful Content policies.
-3. **Configurable Policy Registry & Risk Scoring:** Declarative `PolicyDefinition` rules (`FIN001–FIN004`, `PII001`, `PRIV001`, `HARM001–HARM004`), evidence deduplication, `[0, 100]` bounded scoring, and enforced safety invariant (`critical` violations cannot be marked `safe` and enforce `risk_score >= 80`).
-4. **Formal Invariant Verification:** [`InvariantChecker`](file:///C:/Users/battala%20vijay%20bhaska/.gemini/antigravity/scratch/voiceguard-ai/backend/app/engine/invariant_checker.py) validates in-memory outcomes before persistence and verifies SQLite database integrity.
-5. **Transcript Privacy Masking:** [`TranscriptMaskingService`](file:///C:/Users/battala%20vijay%20bhaska/.gemini/antigravity/scratch/voiceguard-ai/backend/app/services/masking_service.py) masks customer and agent turns before returning call details to browsers.
-6. **Enterprise React Dashboard (7 Views):** Overview Dashboard (`/`), Call Audit Management (`/calls`), Audit Details (`/calls/:callId`), New Call Audit (`/audit/new`), Safety Analytics (`/analytics`), Read-Only Policy Management (`/policies`), and Performance Benchmark (`/benchmarks`).
+1. **Transcript Auditing & Dual-Mode Input (`/audit/new`):**
+   - **Mode A (Manual Turn Input):** Speaker selection (`customer` / `agent`), turn-level add/remove, timestamps.
+   - **Mode B (Paste Complete Transcript):** Automatic parsing (`Customer: ...` / `Agent: ...`, optional timestamps), validation errors, inline preview/editing, and lossless mode switching.
+2. **Hybrid AI Safety Engine & Configurable LLM Provider:**
+   - Deterministic detectors (`FIN001–FIN004`, `PII001`, `PRIV001`, `HARM001–HARM004`), Verhoeff Aadhaar checksum, prompt-injection/bypass rules.
+   - Complementary `LLMSemanticsEvaluator` (supports `openai_compatible`, `groq`, `anthropic`, `gemini`, `disabled`) with Pydantic response validation, retries, timeouts, and PII masking before external calls.
+3. **Formal Invariant Verification & Enforcement (`ALLOW` / `FLAG` / `BLOCK`):**
+   - Modular `InvariantRegistry` (enable/disable invariants), non-PII `InvariantAuditLog` persistence, and `POST /api/v1/agent/check` pre-delivery gate.
+4. **Phase 4: Real-Time AI Voice Agent Monitoring:**
+   - Bidirectional conversation WebSocket (`WS /api/v1/realtime/ws/{conversation_id}`) supporting `session_start`, `customer_message`, `agent_response`, `session_end`, `ping`, safe disconnect/reconnect, and per-session `asyncio.Lock` ordering.
+   - Session-bound REST enforcement contract (`POST /api/v1/realtime/enforce`), alert stream (`WS /api/v1/realtime/alerts`), session risk tracking (`realtime_sessions`, `realtime_events`), and timing-safe optional `MONITORING_API_KEY` authentication.
+5. **Phase 5: Cybersecurity SaaS Dashboard (9 Views):**
+   - **Overview (`/`):** Total/Safe/Flagged/Blocked Calls, Critical Violations, Avg Risk Score KPIs, live session cards, deduplicated WebSocket alert feed.
+   - **New Call Audit (`/audit/new`)** & **Call Audits (`/calls`, `/calls/:callId`):** Filtered audit management and CSV export.
+   - **Conversation Explorer (`/conversations`):** Split-pane inspection of audited transcripts and live WebSocket sessions with speaker labels and highlighted violations.
+   - **Violations (`/violations`):** Paginated violation feed joined with call metadata, detection source, severity, and masked evidence.
+   - **Policies (`/policies`):** Read-only PolicyRegistry browser.
+   - **Analytics (`/analytics`):** Interactive Recharts charts (violation trends, Safe/Flagged/Blocked trends, risk score histogram, category distribution, agent comparison, and scorecard).
+   - **AI Evaluation (`/benchmarks`):** Side-by-side comparison of Deterministic, LLM-Only, and Hybrid evaluation (`hybrid_evaluation_report.json`) plus Stage 6 100k scalability telemetry (`benchmark_summary.json`), displaying unavailable runs transparently without fabricated data.
+   - **Settings (`/settings`):** Dark (`#0B1020`) / Light theme toggle, optional WebSocket/HTTP `X-API-Key` credentials, WS reconnect controls, and live InvariantRegistry viewer.
+   - **Shared Global Filters:** Date range, agent, severity, violation category, decision, and search synchronized across pages.
 
 ---
 
 ## Project Structure
 
 ```text
-voiceguard-ai/
+voiceguard-ai-main/
 ├── backend/
+│   ├── alembic/             # Database migrations (0001_initial through 0004_realtime_monitoring)
 │   ├── app/
-│   │   ├── api/             # health, calls, analytics, policies, reports, benchmarks
-│   │   ├── engine/          # context, detectors, policies, risk_scorer, invariant_checker, pipeline
-│   │   ├── models/          # SQLAlchemy ORM models & Pydantic schemas
-│   │   ├── services/        # audit_service, masking_service, analytics_service, report_service
+│   │   ├── api/             # health, calls, analytics, policies, reports, benchmarks, agent_guard, realtime
+│   │   ├── engine/          # context, detectors, policies, risk_scorer, llm_evaluator, invariant_checker, pipeline
+│   │   ├── models/          # SQLAlchemy ORM models (6 tables) & Pydantic v2 schemas
+│   │   ├── services/        # audit_service, realtime_service, masking_service, analytics_service, report_service, filters
 │   │   ├── utils/           # structured JSON logger & domain exceptions
 │   │   ├── config.py
 │   │   ├── database.py
 │   │   └── main.py
-│   ├── tests/               # 56 automated Pytest + HTTPX + Hypothesis tests
+│   ├── tests/               # 85 automated Pytest + HTTPX + WebSocket + Hypothesis tests
 │   ├── requirements.txt
-│   ├── .dockerignore
-│   └── Dockerfile
+│   └── .env.example
 ├── frontend/
 │   ├── src/
-│   │   ├── components/      # Layout, KpiCard, Badges, Charts
+│   │   ├── components/      # Layout, Icons, KpiCard, Badges, Charts, GlobalFilterBar
+│   │   ├── context/         # AppContext (theme, global filters, API key, WS alerts)
 │   │   ├── hooks/           # useAsyncData
-│   │   ├── pages/           # Overview, Calls, CallDetail, NewAudit, Analytics, Policies, Benchmark
-│   │   └── services/        # Centralized Axios API client
-│   ├── nginx.conf
+│   │   ├── pages/           # Overview, NewAudit, Calls, CallDetail, ConversationExplorer, Violations, Policies, Analytics, Benchmark, Settings
+│   │   ├── services/        # api.js (Axios + X-API-Key interceptor)
+│   │   └── utils/           # transcriptParser.js, formatters.js
+│   ├── tests/               # 8 automated Node tests (transcriptParser & Phase 5 helpers)
 │   ├── package.json
-│   ├── .dockerignore
-│   └── Dockerfile
-├── benchmark/               # 100k synthetic dataset generator, engine & API benchmarks, results/
-├── sample_data/
-├── docs/
+│   └── .env.example
+├── benchmark/               # 100k dataset generator, engine/API benchmarks, hybrid LLM evaluation & results/
 ├── docker-compose.yml
-├── .env.example
-├── .dockerignore
-├── .gitignore
-├── SUBMISSION.md
 └── README.md
 ```
 
@@ -93,7 +102,7 @@ voiceguard-ai/
 
 ## Local Development Setup
 
-### 1. Backend (FastAPI)
+### 1. Backend (FastAPI + Alembic + Supabase PostgreSQL)
 
 ```powershell
 cd backend
@@ -101,10 +110,12 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 copy .env.example .env
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+# Edit backend/.env with DATABASE_URL (Supabase PostgreSQL) and optional LLM / MONITORING_API_KEY settings
+.\.venv\Scripts\alembic.exe upgrade head
+.\.venv\Scripts\uvicorn.exe app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Run the backend test suite (`56` tests):
+Run the backend test suite (`85` tests):
 
 ```powershell
 cd backend
@@ -120,68 +131,54 @@ copy .env.example .env
 npm run dev
 ```
 
-Access the local dashboard at `http://localhost:5173` and Swagger UI at `http://localhost:8000/docs`.
+Run frontend unit tests (`8` tests) and production build:
+
+```powershell
+cd frontend
+npm test
+npm run build
+```
+
+Access the dashboard at `http://localhost:5173` and Swagger UI at `http://localhost:8000/docs`.
 
 ---
 
-## Docker Setup (Production Deployment)
+## Connecting to Live Voice Calls
 
-1. Copy the root environment template if you want to customize settings:
-   ```powershell
-   copy .env.example .env
-   ```
-2. Build and start the stack:
-   ```powershell
-   docker compose up -d --build
-   ```
-3. Check service health:
-   ```powershell
-   docker compose ps
-   ```
-4. Access the application:
-   - Dashboard UI: `http://localhost/`
-   - Proxied Health Endpoint: `http://localhost/health` and `http://localhost/api/v1/health`
-5. Stop the stack (preserving the persistent SQLite volume `voiceguard_sqlite_data`):
-   ```powershell
-   docker compose down
-   ```
-   *(To also remove persistent database volume data: `docker compose down -v`)*
+VoiceGuard AI operates at the **transcribed text turn layer** as a synchronous pre-TTS guardrail:
+
+1. Your telephony/voice orchestrator (**Twilio Media Streams, LiveKit Agents, Pipecat, Vonage, Vapi, Retell**) runs Speech-to-Text on caller audio and sends customer turns via `WS /api/v1/realtime/ws/{conversation_id}` (`{"type": "customer_message", ...}`).
+2. When your voice LLM drafts a candidate reply—**before sending it to Text-to-Speech**—call either `WS /api/v1/realtime/ws/{conversation_id}` (`{"type": "agent_response", ...}`) or `POST /api/v1/realtime/enforce`.
+3. Only pass the draft text to TTS if `safe_to_deliver === true` (`ALLOW`); on `BLOCK` (or `FLAG` per policy), suppress TTS playback and deliver a pre-approved fallback response while alerts stream to `/api/v1/realtime/alerts`.
 
 ---
 
-## API Documentation
+## API & WebSocket Endpoints
 
-| Method | Endpoint | Description |
+| Protocol / Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/health` & `/api/v1/health` | Service and SQLite connectivity readiness probe |
-| `POST` | `/api/v1/calls/audit` | Audit a single call transcript (`201 Created`, `409` duplicate, `422` validation error) |
-| `POST` | `/api/v1/calls/batch` | Batch audit transcripts (bulk fast-path + per-item idempotency) |
-| `GET` | `/api/v1/calls` | Paginated call history (`page`, `page_size`, `search`, `risk_level`, `agent_id`, `start_date`, `end_date`) |
-| `GET` | `/api/v1/calls/{call_id}` | Full call metadata, masked transcript, audit score, and violations |
-| `GET` | `/api/v1/analytics` | Real-time call counts, safe/unsafe breakdown, critical count, and distributions |
-| `GET` | `/api/v1/analytics/trends` | Daily aggregated call volume, average risk score, and violation totals |
+| `GET` | `/health` & `/api/v1/health` | Service and database readiness probe |
+| `POST` | `/api/v1/calls/audit` | Audit a single call transcript (`201`, `409` duplicate, `422` invalid) |
+| `POST` | `/api/v1/calls/batch` | Batch audit transcripts with savepoint idempotency |
+| `GET` | `/api/v1/calls` | Paginated call history (`search`, `agent_id`, `risk_level`, `category`, `decision`, `start_date`, `end_date`) |
+| `GET` | `/api/v1/calls/{call_id}` | Full call metadata, masked transcript, score, decision, violations |
+| `GET` | `/api/v1/analytics` & `/trends` | Core analytics summary and daily trends |
+| `GET` | `/api/v1/analytics/dashboard` | Filtered Phase 5 KPIs, score histogram, agent comparison, and trends |
+| `GET` | `/api/v1/analytics/violations` | Paginated persisted violations with global filters |
 | `GET` | `/api/v1/reports/export` | Filtered streaming CSV export (`voiceguard_audit_report.csv`) |
-| `GET` | `/api/v1/policies` | Read-only list of configured safety policies |
-| `GET` | `/api/v1/benchmarks/latest` | Latest measured Stage 6 benchmark summary (or `status: "pending"` when absent) |
-
----
-
-## Benchmark Results (Stage 6 — Measured on 100,000 Synthetic Calls)
-
-Measured on Windows 11 (`Intel64 Family 6 Model 140`, 4 physical / 8 logical cores, 7.74 GB RAM, Python 3.13.14) against `benchmark/results/synthetic_calls.jsonl` (`seed=42`, `98,000` valid + `2,000` malformed records) using an isolated SQLite database (`benchmark/results/benchmark_api.db`):
-
-- **Engine Sequential (`100,000` records):** `712.86 calls/s` (`140.28s`), Avg `1.38 ms`, P95 `2.29 ms`, P99 `15.03 ms`, Peak RSS `348.25 MB`.
-- **Engine Concurrent (`8` workers, `100,000` records):** `812.92 calls/s` (`123.01s`), P50 `0.72 ms`, P95 `4.94 ms`, P99 `261.28 ms`, `0` consistency mismatches.
-- **API Single-Call (`POST /api/v1/calls/audit`, `c=4`, `1,040` reqs):** `8.71 calls/s` (`1,000` `201`, `40` `422`), Avg `404.16 ms`, P95 `996.13 ms`.
-- **API Batch (`POST /api/v1/calls/batch`, `10 × 500` calls, `c=2`):** `245.41 calls/s` (`5,000` calls in `20.37s`), `0` failed batches.
-- **Traffic Simulations (`100k/day ≈ 1.16 req/s` avg):** Normal 1x (`1.52 /s`), 5x Burst (`4.89 /s`), 10x Burst (`10.70 /s`) — `0` errors.
-- **Synthetic Detection Quality (`98,000` valid records):** Precision `0.9748`, Recall `0.9203`, F1 `0.9468` (measured on synthetic labels; not equivalent to production accuracy).
+| `GET` | `/api/v1/policies` | Read-only PolicyRegistry list |
+| `POST` | `/api/v1/agent/check` | Stateless pre-delivery agent response gate (`ALLOW` / `FLAG` / `BLOCK`) |
+| `GET` | `/api/v1/agent/invariants` & `/audit-logs` | Registered invariants and non-PII verification audit logs |
+| `WS` | `/api/v1/realtime/ws/{conversation_id}` | Live stateful conversation monitoring & enforcement WebSocket |
+| `WS` | `/api/v1/realtime/alerts` | Real-time masked critical/safety violation broadcast stream |
+| `POST` | `/api/v1/realtime/enforce` | Session-bound REST pre-delivery enforcement API |
+| `GET` | `/api/v1/realtime/sessions` & `/{id}` | Monitored real-time sessions and ordered masked events |
+| `GET` | `/api/v1/benchmarks/latest` & `/hybrid` | Stage 6 scalability telemetry and 3-way AI evaluation report |
 
 ---
 
 ## Known Limitations
 
-1. **Deterministic Lexical Scope:** Without an external `SemanticClassifier`, paraphrased or euphemistic violations outside configured regex/context patterns are not detected.
-2. **Context Refusal False Negatives:** Mid-sentence `"no ..."` phrases (e.g., `"with no eligibility criteria"`) can trigger refusal suppression on `misleading_financial_claim`.
-3. **12-Digit Reference Numbers:** Uncontextualized 12-digit IDs starting with `[2-9]` can match Aadhaar patterns without Verhoeff checksum or NER disambiguation.
-4. **SQLite Single-Writer Ceiling:** SQLite WAL handles 100k/day average (~1.16 req/s) and moderate bursts, but multi-worker production scaling (`10x` growth) requires PostgreSQL plus queued async workers.
+1. **Text-Layer Voice Integration:** VoiceGuard AI gates transcribed text replies (`customer_message` / `agent_response` / `proposed_response`); telephony audio transport, STT, and TTS must be orchestrated externally.
+2. **Single-Process WebSocket Manager:** `RealtimeConnectionManager` stores active socket sets and per-session locks in memory (no Redis backplane yet for multi-worker horizontal scaling).
+3. **LLM Evaluation Availability:** `benchmark/results/hybrid_evaluation_report.json` currently includes measured `deterministic_only` results (`32` synthetic cases, F1 `0.9091`) while `llm_only` and `hybrid_combined` show `skipped_no_api_key` until re-executed with a valid live LLM endpoint and API key.
