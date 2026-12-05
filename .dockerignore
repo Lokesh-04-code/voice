@@ -1,0 +1,35 @@
+# Version control & IDE
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Python artifacts & environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.hypothesis/
+
+# Node artifacts
+node_modules/
+frontend/dist/
+
+# Secrets & local databases (never bake into images)
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Benchmark datasets & test outputs
+benchmark/
+sample_data/
+*.jsonl
+*.log
+logs/

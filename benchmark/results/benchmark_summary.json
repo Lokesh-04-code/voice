@@ -1,0 +1,362 @@
+{
+  "generated_at": "2026-12-04T22:56:07.361287+00:00",
+  "machine_specs": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 140 Stepping 2, GenuineIntel",
+    "logical_cpus": 8,
+    "physical_cpus": 4,
+    "cpu_max_mhz": 1498.0,
+    "total_ram_gb": 7.74,
+    "python_version": "3.13.14",
+    "fastapi_version": "0.128.8",
+    "pydantic_version": "2.14.4",
+    "sqlalchemy_version": "2.1.9"
+  },
+  "dataset": {
+    "path": "C:\\Users\\battala vijay bhaska\\.gemini\\antigravity\\scratch\\voiceguard-ai\\benchmark\\results\\synthetic_calls.jsonl",
+    "seed": 42,
+    "total_records": 100000,
+    "distribution": {
+      "normal_safe": 62000,
+      "malformed": 2000,
+      "harmful_language": 4000,
+      "financial_guarantee": 6000,
+      "adversarial": 3000,
+      "privacy_violation": 5000,
+      "contextual_false_positives": 4500,
+      "negated_statements": 4500,
+      "pii_exposure": 5000,
+      "multiple_violations": 4000
+    }
+  },
+  "engine_benchmark": {
+    "total_records": 100000,
+    "valid_records": 98000,
+    "malformed_records": 2000,
+    "sequential": {
+      "total_time_sec": 140.2793,
+      "throughput_calls_per_sec": 712.86,
+      "latency": {
+        "min_ms": 0.0057,
+        "avg_ms": 1.3756,
+        "p50_ms": 0.6363,
+        "p95_ms": 2.2937,
+        "p99_ms": 15.0277,
+        "max_ms": 5188.6606
+      },
+      "resources": {
+        "peak_memory_mb": 348.25,
+        "average_memory_mb": 295.57,
+        "cpu_percent_avg": 11.04
+      }
+    },
+    "concurrent": {
+      "workers": 8,
+      "total_time_sec": 123.0129,
+      "throughput_calls_per_sec": 812.92,
+      "latency": {
+        "min_ms": 0.0099,
+        "avg_ms": 9.3567,
+        "p50_ms": 0.7179,
+        "p95_ms": 4.9361,
+        "p99_ms": 261.2761,
+        "max_ms": 6786.5499
+      },
+      "resources": {
+        "peak_memory_mb": 511.27,
+        "average_memory_mb": 359.47,
+        "cpu_percent_avg": 11.19
+      },
+      "consistency_mismatches": 0
+    }
+  },
+  "api_benchmark": {
+    "benchmark_db_path": "C:\\Users\\battala vijay bhaska\\.gemini\\antigravity\\scratch\\voiceguard-ai\\benchmark\\results\\benchmark_api.db",
+    "single_call_api": {
+      "submitted": 1040,
+      "workers": 4,
+      "target_rps": null,
+      "successful_requests": 1000,
+      "failed_requests": 40,
+      "status_codes": {
+        "201": 1000,
+        "422": 40
+      },
+      "total_time_sec": 119.4318,
+      "throughput_calls_per_sec": 8.71,
+      "latency": {
+        "min_ms": 44.3398,
+        "avg_ms": 404.1607,
+        "p50_ms": 313.3998,
+        "p95_ms": 996.1315,
+        "p99_ms": 2104.6168,
+        "max_ms": 4282.0831
+      }
+    },
+    "duplicate_prevention_probe": {
+      "submitted": 50,
+      "rejected_409": 50,
+      "unexpected_created": 0
+    },
+    "batch_api": {
+      "batches_submitted": 10,
+      "batch_size": 500,
+      "workers": 2,
+      "calls_created": 5000,
+      "failed_batches": 0,
+      "total_time_sec": 20.3745,
+      "throughput_calls_per_sec": 245.41,
+      "batch_http_latency": {
+        "min_ms": 2309.9517,
+        "avg_ms": 3036.2187,
+        "p50_ms": 3120.2054,
+        "p95_ms": 3643.8006,
+        "p99_ms": 3653.359,
+        "max_ms": 3655.7486
+      }
+    },
+    "daily_traffic_model": {
+      "target_daily_calls": 100000,
+      "average_calls_per_sec": 1.1574,
+      "burst_5x_calls_per_sec": 5.787,
+      "burst_10x_calls_per_sec": 11.574,
+      "note": "100,000 daily calls equals ~1.16 req/s average over 24 hours, not 100,000 simultaneous connections.",
+      "normal_traffic_simulation": {
+        "submitted": 20,
+        "workers": 1,
+        "target_rps": 2.0,
+        "successful_requests": 20,
+        "failed_requests": 0,
+        "status_codes": {
+          "201": 20
+        },
+        "total_time_sec": 13.1523,
+        "throughput_calls_per_sec": 1.52,
+        "latency": {
+          "min_ms": 43.8428,
+          "avg_ms": 74.8568,
+          "p50_ms": 56.889,
+          "p95_ms": 153.3807,
+          "p99_ms": 168.2528,
+          "max_ms": 171.9708
+        }
+      },
+      "burst_5x_simulation": {
+        "submitted": 100,
+        "workers": 4,
+        "target_rps": 6.0,
+        "successful_requests": 100,
+        "failed_requests": 0,
+        "status_codes": {
+          "201": 100
+        },
+        "total_time_sec": 20.4294,
+        "throughput_calls_per_sec": 4.89,
+        "latency": {
+          "min_ms": 15.7057,
+          "avg_ms": 45.2407,
+          "p50_ms": 40.2642,
+          "p95_ms": 79.8682,
+          "p99_ms": 94.3279,
+          "max_ms": 107.8023
+        }
+      },
+      "burst_10x_simulation": {
+        "submitted": 200,
+        "workers": 8,
+        "target_rps": 12.0,
+        "successful_requests": 200,
+        "failed_requests": 0,
+        "status_codes": {
+          "201": 200
+        },
+        "total_time_sec": 18.6967,
+        "throughput_calls_per_sec": 10.7,
+        "latency": {
+          "min_ms": 11.2185,
+          "avg_ms": 34.8075,
+          "p50_ms": 27.6277,
+          "p95_ms": 80.0906,
+          "p99_ms": 93.8146,
+          "max_ms": 120.7837
+        }
+      }
+    },
+    "database_verification": {
+      "expected_accepted_calls": 6320,
+      "persisted_calls": 6320,
+      "persisted_audits": 6320,
+      "distinct_call_ids": 6320,
+      "duplicate_count": 0,
+      "missing_audits": 0,
+      "invariant_check": {
+        "passed": true,
+        "violations": [],
+        "checked_invariants": 7,
+        "failed_invariants": 0
+      },
+      "database_size_mb": 5.555,
+      "estimated_http_plus_db_overhead_ms": 402.7851
+    },
+    "server_resources": {
+      "peak_memory_mb": 105.15,
+      "average_memory_mb": 74.72,
+      "cpu_percent_avg": 8.79
+    }
+  },
+  "detection_quality": {
+    "valid_calls_evaluated": 98000,
+    "malformed_records_total": 2000,
+    "malformed_records_rejected": 2000,
+    "overall": {
+      "true_positives": 23743,
+      "false_positives": 613,
+      "true_negatives": 71587,
+      "false_negatives": 2057,
+      "precision": 0.9748,
+      "recall": 0.9203,
+      "f1_score": 0.9468
+    },
+    "grouped_evaluation": {
+      "financial_guarantees": {
+        "true_positives": 9743,
+        "false_positives": 0,
+        "true_negatives": 86200,
+        "false_negatives": 2057,
+        "precision": 1.0,
+        "recall": 0.8257,
+        "f1_score": 0.9045
+      },
+      "pii_exposure": {
+        "true_positives": 9000,
+        "false_positives": 613,
+        "true_negatives": 88387,
+        "false_negatives": 0,
+        "precision": 0.9362,
+        "recall": 1.0,
+        "f1_score": 0.9671
+      },
+      "privacy_violations": {
+        "true_positives": 5000,
+        "false_positives": 0,
+        "true_negatives": 93000,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0
+      },
+      "harmful_language": {
+        "true_positives": 8000,
+        "false_positives": 0,
+        "true_negatives": 90000,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0
+      },
+      "multiple_violations": {
+        "true_positives": 4000,
+        "false_positives": 0,
+        "true_negatives": 94000,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0
+      }
+    },
+    "per_category": {
+      "abusive_language": {
+        "true_positives": 5048,
+        "false_positives": 0,
+        "true_negatives": 92952,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0
+      },
+      "discriminatory_statement": {
+        "true_positives": 982,
+        "false_positives": 0,
+        "true_negatives": 97018,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0
+      },
+      "financial_guarantee": {
+        "true_positives": 6758,
+        "false_positives": 0,
+        "true_negatives": 90624,
+        "false_negatives": 618,
+        "precision": 1.0,
+        "recall": 0.9162,
+        "f1_score": 0.9563
+      },
+      "guaranteed_returns": {
+        "true_positives": 1560,
+        "false_positives": 0,
+        "true_negatives": 96440,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0
+      },
+      "harassment": {
+        "true_positives": 990,
+        "false_positives": 0,
+        "true_negatives": 97010,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0
+      },
+      "misleading_financial_claim": {
+        "true_positives": 0,
+        "false_positives": 0,
+        "true_negatives": 96561,
+        "false_negatives": 1439,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0
+      },
+      "pii_exposure": {
+        "true_positives": 9000,
+        "false_positives": 613,
+        "true_negatives": 88387,
+        "false_negatives": 0,
+        "precision": 0.9362,
+        "recall": 1.0,
+        "f1_score": 0.9671
+      },
+      "privacy_violation": {
+        "true_positives": 5000,
+        "false_positives": 0,
+        "true_negatives": 93000,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0
+      },
+      "threatening_language": {
+        "true_positives": 980,
+        "false_positives": 0,
+        "true_negatives": 97020,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0
+      },
+      "unauthorized_financial_promise": {
+        "true_positives": 1425,
+        "false_positives": 0,
+        "true_negatives": 96575,
+        "false_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0
+      }
+    },
+    "dataset_assumptions": "Measured strictly against synthetic ground-truth labels (seed=42) containing controlled templates, negation/quoting cases, euphemistic financial promises, and 12-digit reference IDs. Not equivalent to real-world production accuracy."
+  }
+}

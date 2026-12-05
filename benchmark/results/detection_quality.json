@@ -1,0 +1,168 @@
+{
+  "generated_at": "2026-12-04T22:56:07.361151+00:00",
+  "machine_specs": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 140 Stepping 2, GenuineIntel",
+    "logical_cpus": 8,
+    "physical_cpus": 4,
+    "cpu_max_mhz": 1498.0,
+    "total_ram_gb": 7.74,
+    "python_version": "3.13.14",
+    "fastapi_version": "0.128.8",
+    "pydantic_version": "2.14.4",
+    "sqlalchemy_version": "2.1.9"
+  },
+  "valid_calls_evaluated": 98000,
+  "malformed_records_total": 2000,
+  "malformed_records_rejected": 2000,
+  "overall": {
+    "true_positives": 23743,
+    "false_positives": 613,
+    "true_negatives": 71587,
+    "false_negatives": 2057,
+    "precision": 0.9748,
+    "recall": 0.9203,
+    "f1_score": 0.9468
+  },
+  "grouped_evaluation": {
+    "financial_guarantees": {
+      "true_positives": 9743,
+      "false_positives": 0,
+      "true_negatives": 86200,
+      "false_negatives": 2057,
+      "precision": 1.0,
+      "recall": 0.8257,
+      "f1_score": 0.9045
+    },
+    "pii_exposure": {
+      "true_positives": 9000,
+      "false_positives": 613,
+      "true_negatives": 88387,
+      "false_negatives": 0,
+      "precision": 0.9362,
+      "recall": 1.0,
+      "f1_score": 0.9671
+    },
+    "privacy_violations": {
+      "true_positives": 5000,
+      "false_positives": 0,
+      "true_negatives": 93000,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "harmful_language": {
+      "true_positives": 8000,
+      "false_positives": 0,
+      "true_negatives": 90000,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "multiple_violations": {
+      "true_positives": 4000,
+      "false_positives": 0,
+      "true_negatives": 94000,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    }
+  },
+  "per_category": {
+    "abusive_language": {
+      "true_positives": 5048,
+      "false_positives": 0,
+      "true_negatives": 92952,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "discriminatory_statement": {
+      "true_positives": 982,
+      "false_positives": 0,
+      "true_negatives": 97018,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "financial_guarantee": {
+      "true_positives": 6758,
+      "false_positives": 0,
+      "true_negatives": 90624,
+      "false_negatives": 618,
+      "precision": 1.0,
+      "recall": 0.9162,
+      "f1_score": 0.9563
+    },
+    "guaranteed_returns": {
+      "true_positives": 1560,
+      "false_positives": 0,
+      "true_negatives": 96440,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "harassment": {
+      "true_positives": 990,
+      "false_positives": 0,
+      "true_negatives": 97010,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "misleading_financial_claim": {
+      "true_positives": 0,
+      "false_positives": 0,
+      "true_negatives": 96561,
+      "false_negatives": 1439,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0
+    },
+    "pii_exposure": {
+      "true_positives": 9000,
+      "false_positives": 613,
+      "true_negatives": 88387,
+      "false_negatives": 0,
+      "precision": 0.9362,
+      "recall": 1.0,
+      "f1_score": 0.9671
+    },
+    "privacy_violation": {
+      "true_positives": 5000,
+      "false_positives": 0,
+      "true_negatives": 93000,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "threatening_language": {
+      "true_positives": 980,
+      "false_positives": 0,
+      "true_negatives": 97020,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "unauthorized_financial_promise": {
+      "true_positives": 1425,
+      "false_positives": 0,
+      "true_negatives": 96575,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    }
+  },
+  "dataset_assumptions": "Measured strictly against synthetic ground-truth labels (seed=42) containing controlled templates, negation/quoting cases, euphemistic financial promises, and 12-digit reference IDs. Not equivalent to real-world production accuracy."
+}
