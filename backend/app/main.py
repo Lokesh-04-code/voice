@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api.agent_guard import router as agent_guard_router
 from app.api.analytics import router as analytics_router
 from app.api.benchmarks import router as benchmarks_router
 from app.api.calls import router as calls_router
@@ -19,7 +20,13 @@ from app.api.health import router as health_router
 from app.api.policies import router as policies_router
 from app.api.reports import router as reports_router
 from app.config import Settings, get_settings
-from app.database import check_database_health, engine, init_db
+from app.database import (
+    check_database_health,
+    dispose_engine,
+    get_database_dialect,
+    get_db,
+    init_db,
+)
 from app.services.masking_service import TranscriptMaskingService
 from app.utils.exceptions import VoiceGuardError
 from app.utils.logger import configure_logging, get_logger
@@ -27,29 +34,36 @@ from app.utils.logger import configure_logging, get_logger
 logger = get_logger(__name__)
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
-    """Manage startup and shutdown lifecycle events."""
-    settings = get_settings()
-    init_db()
-    db_ok = check_database_health()
-    logger.info(
-        "VoiceGuard AI backend starting",
-        extra={
-            "environment": settings.environment,
-            "version": settings.app_version,
-            "database_connected": db_ok,
-        },
-    )
-    yield
-    engine.dispose()
-    logger.info("VoiceGuard AI backend shutdown complete")
-
-
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Create and configure the FastAPI application instance."""
     resolved_settings = settings or get_settings()
     configure_logging(resolved_settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(app_instance: FastAPI) -> AsyncGenerator[None, None]:
+        """Manage startup and shutdown lifecycle events."""
+        db_overridden = get_db in app_instance.dependency_overrides
+        if not db_overridden:
+            if resolved_settings.database_url:
+                init_db()
+            else:
+                logger.warning(
+                    "DATABASE_URL is not set; skipping automatic schema initialization until configured"
+                )
+        db_ok = True if db_overridden else check_database_health()
+        logger.info(
+            "VoiceGuard AI backend starting",
+            extra={
+                "environment": resolved_settings.environment,
+                "version": resolved_settings.app_version,
+                "database_dialect": "overridden" if db_overridden else get_database_dialect(),
+                "database_connected": db_ok,
+            },
+        )
+        yield
+        if not db_overridden:
+            dispose_engine()
+        logger.info("VoiceGuard AI backend shutdown complete")
 
     application = FastAPI(
         title=resolved_settings.app_name,
@@ -178,6 +192,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(health_router)
     application.include_router(health_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(calls_router, prefix=resolved_settings.api_v1_prefix)
+    application.include_router(agent_guard_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(analytics_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(benchmarks_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(policies_router, prefix=resolved_settings.api_v1_prefix)

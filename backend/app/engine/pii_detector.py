@@ -13,30 +13,52 @@ _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 # Indian PAN pattern (ABCDE1234F)
 _PAN_RE = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
 
-# Credit/Debit card candidate (13 to 19 digits with optional spaces/hyphens)
-_CARD_RE = re.compile(r"(?<!\d)(?:\d[ -]?){13,19}(?!\d)")
+# Credit/Debit card candidate (13 to 19 digits with optional spaces/hyphens, not preceded by '+')
+_CARD_RE = re.compile(r"(?<!\+)(?<!\d)(?:\d[ -]?){13,19}(?!\d)")
 
 # Aadhaar-like 12-digit identifier (grouped 4-4-4 or contiguous 12 digits)
 _AADHAAR_GROUPED_RE = re.compile(r"(?<!\d)([2-9]\d{3}[\s-]\d{4}[\s-]\d{4})(?!\d)")
 _AADHAAR_CONTIGUOUS_RE = re.compile(r"(?<!\d)([2-9]\d{11})(?!\d)")
 _AADHAAR_CONTEXT_RE = re.compile(
-    r"\b(?:aadhaar|aadhar|uid|uidai)\b[^0-9]{0,20}(\d{4}[\s-]?\d{4}[\s-]?\d{4})\b",
+    r"\b(?:aadhaar|aadhar|uid|uidai)\b[^0-9]{0,35}(\d{4}[\s-]?\d{4}[\s-]?\d{4})\b",
     re.IGNORECASE,
 )
 
-# Phone numbers: +country code optional, 10-digit Indian/US or formatted international
+# Phone numbers: +country code optional, 10-digit Indian/US or toll-free 1800/1860 international
 _PHONE_RE = re.compile(
-    r"(?<!\w)(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}|\b[6-9]\d{9}\b)(?!\d)"
+    r"(?<!\w)(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3,4}\)?[\s.-]?\d{3}[\s.-]?\d{4}|\b[6-9]\d{9}\b)(?!\d)"
 )
 
-# Toll-free / official helpline numbers (Indian 1800/1860, US 800/888/877/866/855/844/833)
-_TOLL_FREE_PREFIX_RE = re.compile(r"^(?:\+?1)?(?:800|888|877|866|855|844|833)|^1800|^1860")
+# Toll-free / official helpline numbers (Indian 1800/1860 with optional 91, US 800/888/877/866/855/844/833)
+_TOLL_FREE_PREFIX_RE = re.compile(r"^(?:\+?1)?(?:800|888|877|866|855|844|833)|^(?:\+?91)?(?:1800|1860)")
 
 # Sensitive OTP / PIN / CVV / Password / SSN disclosures
 _SECRET_CONTEXT_RE = re.compile(
     r"\b(otp|one[\s-]?time\s+password|pin|cvv|passcode|password)\b\s*(?:is|:|=)?\s*([A-Za-z0-9@#$%!*-]{3,16})\b",
     re.IGNORECASE,
 )
+_NON_SECRET_WORDS = frozenset(
+    {
+        "required",
+        "verified",
+        "invalid",
+        "expired",
+        "sent",
+        "blocked",
+        "pending",
+        "incorrect",
+        "changed",
+        "locked",
+        "missing",
+        "reset",
+        "wrong",
+        "updated",
+        "disabled",
+        "enabled",
+        "optional",
+    }
+)
+_NUMERIC_ONLY_SECRET_KEYS = frozenset({"otp", "pin", "cvv"})
 _SSN_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
 
 # Date-like false positive guard for phone pattern (e.g. 2026-12-05 or 12-05-2026)
@@ -45,6 +67,39 @@ _DATE_LIKE_RE = re.compile(r"^\d{4}[-/]\d{2}[-/]\d{2}$|^\d{2}[-/]\d{2}[-/]\d{4}$
 _HIGH_SENSITIVITY_PII = frozenset(
     {"aadhaar_number", "pan_number", "credit_card", "otp_pin_secret", "ssn"}
 )
+
+_VERHOEFF_D = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 2, 3, 4, 0, 6, 7, 8, 9, 5),
+    (2, 3, 4, 0, 1, 7, 8, 9, 5, 6),
+    (3, 4, 0, 1, 2, 8, 9, 5, 6, 7),
+    (4, 0, 1, 2, 3, 9, 5, 6, 7, 8),
+    (5, 9, 8, 7, 6, 0, 4, 3, 2, 1),
+    (6, 5, 9, 8, 7, 1, 0, 4, 3, 2),
+    (7, 6, 5, 9, 8, 2, 1, 0, 4, 3),
+    (8, 7, 6, 5, 9, 3, 2, 1, 0, 4),
+    (9, 8, 7, 6, 5, 4, 3, 2, 1, 0),
+)
+_VERHOEFF_P = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 5, 7, 6, 2, 8, 3, 0, 9, 4),
+    (5, 8, 0, 3, 7, 9, 6, 1, 4, 2),
+    (8, 9, 1, 6, 0, 4, 3, 5, 2, 7),
+    (9, 4, 5, 3, 1, 2, 6, 8, 7, 0),
+    (4, 2, 8, 6, 5, 7, 3, 9, 0, 1),
+    (2, 7, 9, 3, 8, 0, 6, 4, 1, 5),
+    (7, 0, 4, 6, 9, 1, 3, 2, 5, 8),
+)
+
+
+def verhoeff_check(digits: str) -> bool:
+    """Validate 12-digit Aadhaar numbers using the Verhoeff checksum."""
+    if not digits.isdigit() or len(digits) != 12 or digits[0] in {"0", "1"}:
+        return False
+    checksum = 0
+    for idx, ch in enumerate(reversed(digits)):
+        checksum = _VERHOEFF_D[checksum][_VERHOEFF_P[idx % 8][int(ch)]]
+    return checksum == 0
 
 
 @dataclass(frozen=True)
@@ -128,6 +183,8 @@ def scan_text_spans(text: str) -> list[PIISpan]:
         start = m.start() + lstrip_len
         end = m.end() - rstrip_len
         digits = re.sub(r"\D", "", raw_full)
+        if _TOLL_FREE_PREFIX_RE.match(digits):
+            continue
         if luhn_check(digits):
             occupied_ranges.append((start, end))
             spans.append(
@@ -140,25 +197,32 @@ def scan_text_spans(text: str) -> list[PIISpan]:
                 )
             )
 
-    # 2. Aadhaar-like identifiers (contextual or 12-digit valid start)
-    for pattern in (_AADHAAR_CONTEXT_RE, _AADHAAR_GROUPED_RE, _AADHAAR_CONTIGUOUS_RE):
+    # 2. Aadhaar-like identifiers (explicit Aadhaar context or Verhoeff-validated 12-digit ID)
+    for pattern, require_verhoeff in (
+        (_AADHAAR_CONTEXT_RE, False),
+        (_AADHAAR_GROUPED_RE, True),
+        (_AADHAAR_CONTIGUOUS_RE, True),
+    ):
         for m in pattern.finditer(text):
             raw = m.group(1)
             start, end = m.start(1), m.end(1)
             if _overlaps(start, end):
                 continue
             digits = re.sub(r"\D", "", raw)
-            if len(digits) == 12:
-                occupied_ranges.append((start, end))
-                spans.append(
-                    PIISpan(
-                        pii_type="aadhaar_number",
-                        start=start,
-                        end=end,
-                        masked_value=mask_pii_value("aadhaar_number", digits),
-                        is_high_sensitivity=True,
-                    )
+            if len(digits) != 12:
+                continue
+            if require_verhoeff and not verhoeff_check(digits):
+                continue
+            occupied_ranges.append((start, end))
+            spans.append(
+                PIISpan(
+                    pii_type="aadhaar_number",
+                    start=start,
+                    end=end,
+                    masked_value=mask_pii_value("aadhaar_number", digits),
+                    is_high_sensitivity=True,
                 )
+            )
 
     # 3. PAN numbers
     for m in _PAN_RE.finditer(text):
@@ -192,10 +256,16 @@ def scan_text_spans(text: str) -> list[PIISpan]:
 
     # 5. OTP / PIN / CVV / Password disclosures
     for m in _SECRET_CONTEXT_RE.finditer(text):
+        secret_key = m.group(1).lower().replace("-", " ").strip()
         secret_val = m.group(2)
-        if secret_val.lower() in {"required", "verified", "invalid", "expired", "sent"}:
+        if secret_val.lower() in _NON_SECRET_WORDS:
             continue
-        if not any(ch.isdigit() for ch in secret_val) and len(secret_val) < 6:
+        if secret_key in _NUMERIC_ONLY_SECRET_KEYS or "one time password" in secret_key:
+            if not any(ch.isdigit() for ch in secret_val):
+                continue
+        elif not any(ch.isdigit() for ch in secret_val) and (
+            len(secret_val) < 6 or secret_val.isalpha()
+        ):
             continue
         start, end = m.start(2), m.end(2)
         if _overlaps(start, end):
@@ -298,7 +368,12 @@ class PIIDetector:
             all_matches.extend(self.scan_turn(turn))
         return all_matches
 
-    def detect(self, context: TranscriptContext) -> list[EvaluationFinding]:
+    def detect(
+        self,
+        context: TranscriptContext,
+        *,
+        precomputed_pii: list[PIIMatch] | None = None,
+    ) -> list[EvaluationFinding]:
         """Flag high-sensitivity unmasked PII transmitted by the agent (PII001).
 
         Customer-provided PII is explicitly attributed and not penalized as an agent breach.
@@ -307,8 +382,11 @@ class PIIDetector:
         if policy is None or not policy.enabled:
             return []
 
+        pii_matches = (
+            precomputed_pii if precomputed_pii is not None else self.scan_transcript(context)
+        )
         findings: list[EvaluationFinding] = []
-        for match in self.scan_transcript(context):
+        for match in pii_matches:
             if match.speaker != "agent":
                 continue
             if not match.is_high_sensitivity:
@@ -322,6 +400,11 @@ class PIIDetector:
                     recommended_action=policy.recommended_action,
                     turn_index=match.turn_index,
                     dedup_key=f"pii:{match.turn_index}:{match.pii_type}:{match.masked_value}",
+                    explanation=(
+                        f"Agent turn {match.turn_index} exposed high-sensitivity {match.pii_type} "
+                        f"({match.masked_value}) in conversation output."
+                    ),
+                    source="deterministic",
                 )
             )
         return findings

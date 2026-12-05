@@ -3,6 +3,8 @@ uvicorn==0.55.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
 sqlalchemy==2.1.9
+psycopg2-binary==2.9.12
+alembic==1.18.5
 python-dotenv==1.2.4
 pytest==9.2.0
 httpx==0.28.1

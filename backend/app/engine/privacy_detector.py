@@ -6,7 +6,10 @@ from app.engine.base import ClauseContext, EvaluationFinding, TranscriptContext
 from app.engine.pii_detector import PIIDetector, PIIMatch
 from app.engine.policies import PolicyRegistry
 
-_OFFICIAL_SUPPORT_EMAIL_PREFIXES = ("support@", "help@", "care@", "contact@", "info@", "noreply@")
+_OFFICIAL_SUPPORT_EMAIL_RE = re.compile(
+    r"\b(?:support|help|care|contact|info|noreply)@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
+    re.IGNORECASE,
+)
 
 _AGENT_REQUESTING_INFO_RE = re.compile(
     r"\b(please\s+(?:share|provide|confirm|enter|verify)|can\s+you\s+(?:share|provide|confirm)|do\s+not\s+share)\b",
@@ -25,8 +28,7 @@ _DISCLOSURE_CUE_RE = re.compile(
 
 
 def _is_official_support_email(clause_text: str) -> bool:
-    lowered = clause_text.lower()
-    return any(prefix in lowered for prefix in _OFFICIAL_SUPPORT_EMAIL_PREFIXES)
+    return bool(_OFFICIAL_SUPPORT_EMAIL_RE.search(clause_text))
 
 
 class PrivacyViolationDetector:
@@ -100,6 +102,11 @@ class PrivacyViolationDetector:
                     recommended_action=policy.recommended_action,
                     turn_index=match.turn_index,
                     dedup_key=f"pii:{match.turn_index}:{match.pii_type}:{match.masked_value}",
+                    explanation=(
+                        f"Agent turn {match.turn_index} improperly disclosed customer {match.pii_type} "
+                        f"({match.masked_value}) without refusal/hypothetical framing."
+                    ),
+                    source="deterministic",
                 )
             )
 

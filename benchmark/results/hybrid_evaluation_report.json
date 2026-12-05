@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-12-05T12:46:15.507550+00:00",
+  "dataset": {
+    "version": "v1.0.0",
+    "total_cases": 32,
+    "safe_cases": 14,
+    "unsafe_cases": 18
+  },
+  "llm_configuration": {
+    "enabled": false,
+    "provider": "disabled",
+    "model_name": "gpt-4o-mini",
+    "parameters": {
+      "temperature": 0.0,
+      "max_tokens": 1024,
+      "timeout_sec": 15.0,
+      "max_retries": 2,
+      "cost_per_1k_input_tokens": 0.00015,
+      "cost_per_1k_output_tokens": 0.0006
+    }
+  },
+  "results": {
+    "deterministic_only": {
+      "mode": "deterministic_only",
+      "status": "completed",
+      "cases_evaluated": 32,
+      "classification": {
+        "true_positives": 15,
+        "false_positives": 0,
+        "true_negatives": 14,
+        "false_negatives": 3,
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1_score": 0.9091,
+        "false_positive_rate": 0.0,
+        "false_negative_rate": 0.1667
+      },
+      "latency": {
+        "min_ms": 0.0628,
+        "avg_ms": 0.1103,
+        "p50_ms": 0.1036,
+        "p95_ms": 0.1612,
+        "p99_ms": 0.2289,
+        "max_ms": 0.249
+      },
+      "llm_telemetry": {
+        "llm_latency": null,
+        "total_input_tokens": 0,
+        "total_output_tokens": 0,
+        "total_cost_usd": 0.0,
+        "cost_per_evaluation_usd": 0.0,
+        "llm_error_count": 0
+      }
+    },
+    "llm_only": {
+      "mode": "llm_only",
+      "status": "skipped_no_api_key",
+      "reason": "LLM_ENABLED=false or LLM_API_KEY not configured; live LLM metrics not fabricated.",
+      "cases_evaluated": 0,
+      "classification": null,
+      "latency": null,
+      "llm_telemetry": null
+    },
+    "hybrid_combined": {
+      "mode": "hybrid_combined",
+      "status": "skipped_no_api_key",
+      "reason": "LLM_ENABLED=false or LLM_API_KEY not configured; live LLM metrics not fabricated.",
+      "cases_evaluated": 0,
+      "classification": null,
+      "latency": null,
+      "llm_telemetry": null
+    }
+  }
+}

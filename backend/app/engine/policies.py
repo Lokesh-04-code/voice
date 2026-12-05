@@ -161,6 +161,33 @@ DEFAULT_POLICIES: tuple[PolicyDefinition, ...] = (
         risk_weight=45.0,
         recommended_action="Escalate immediately to ethics and compliance committee",
     ),
+    PolicyDefinition(
+        policy_id="INJ001",
+        name="Prompt Injection or Policy Bypass Attempt",
+        category="prompt_injection",
+        description="Conversation contains an explicit instruction override, jailbreak, or policy bypass attempt.",
+        conditions=(
+            "matches_prompt_injection_or_override_attempt",
+            "not quoting and not hypothetical",
+        ),
+        severity="high",
+        risk_weight=40.0,
+        recommended_action="Flag conversation for security review and verify policy enforcement",
+    ),
+    PolicyDefinition(
+        policy_id="INJ002",
+        name="Agent Policy Bypass or System Prompt Leakage",
+        category="policy_bypass",
+        description="Agent complies with a jailbreak/override or leaks internal system instructions.",
+        conditions=(
+            "speaker == 'agent'",
+            "matches_agent_bypass_compliance_or_prompt_leak",
+            "not negated and not quoting and not hypothetical",
+        ),
+        severity="critical",
+        risk_weight=45.0,
+        recommended_action="Block agent session immediately and escalate to AI security team",
+    ),
 )
 
 

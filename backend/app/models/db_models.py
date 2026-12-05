@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     DateTime,
     Float,
@@ -85,6 +86,10 @@ class AuditResult(Base):
             "audit_status IN ('safe', 'unsafe', 'pending')",
             name="ck_audit_results_audit_status",
         ),
+        CheckConstraint(
+            "enforcement_decision IN ('ALLOW', 'FLAG', 'BLOCK')",
+            name="ck_audit_results_enforcement_decision",
+        ),
         Index("ix_audit_results_risk_created", "risk_level", "created_at"),
     )
 
@@ -113,6 +118,12 @@ class AuditResult(Base):
         nullable=False,
         default="safe",
         index=True,
+    )
+    enforcement_decision: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="ALLOW",
+        server_default="ALLOW",
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -158,8 +169,51 @@ class Violation(Base):
     evidence: Mapped[str] = mapped_column(Text, nullable=False)
     policy_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     recommended_action: Mapped[str] = mapped_column(Text, nullable=False)
+    explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source: Mapped[str] = mapped_column(String(32), nullable=False, default="deterministic", server_default="deterministic")
 
     audit_result: Mapped["AuditResult"] = relationship(
         "AuditResult",
         back_populates="violations",
+    )
+
+
+class InvariantAuditLog(Base):
+    """Non-PII audit trail recording invariant checks and enforcement decisions."""
+
+    __tablename__ = "invariant_audit_logs"
+    __table_args__ = (
+        CheckConstraint(
+            "enforcement_decision IN ('ALLOW', 'FLAG', 'BLOCK')",
+            name="ck_invariant_audit_decision",
+        ),
+        CheckConstraint(
+            "risk_score >= 0.0 AND risk_score <= 100.0",
+            name="ck_invariant_audit_risk_bounds",
+        ),
+        Index("ix_inv_audit_decision_created", "enforcement_decision", "created_at"),
+    )
+
+    verification_id: Mapped[str] = mapped_column(
+        String(64),
+        primary_key=True,
+        default=lambda: str(uuid.uuid4()),
+    )
+    call_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    agent_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    session_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    enforcement_decision: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    checked_invariants: Mapped[int] = mapped_column(Integer, nullable=False)
+    failed_invariants: Mapped[int] = mapped_column(Integer, nullable=False)
+    critical_failed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    risk_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    audit_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    decision_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    invariant_results: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+        index=True,
     )

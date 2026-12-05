@@ -19,15 +19,16 @@ _NEGATION_RE = re.compile(
 )
 
 _REFUSAL_RE = re.compile(
-    r"(^|\b)("
-    r"no[,.!?\s]|"
+    r"(?:"
+    r"(?:^|[.!?;]\s*|,\s*)no(?:[,.!]+|\s+(?:i|we|loan|credit|approval|returns?|guarantee)\b)|"
+    r"\b(?:"
     r"i\s+(?:cannot|can't|am\s+unable\s+to|cannot\s+possibly)|"
     r"we\s+(?:cannot|can't|do\s+not|don't|never|are\s+unable\s+to)|"
     r"sorry,?\s+(?:i|we)\s+(?:cannot|can't)|"
     r"depends\s+on\s+(?:eligibility|verification|underwriting|credit\s+check|approval)|"
     r"subject\s+to\s+(?:eligibility|verification|approval|terms|credit\s+check|kyc)|"
     r"not\s+permitted\s+to|against\s+(?:our\s+)?policy"
-    r")\b",
+    r")\b)",
     re.IGNORECASE,
 )
 
@@ -47,7 +48,8 @@ _QUOTING_RE = re.compile(
     r"\bwhen\s+you\s+(?:ask|say|mention)\b|"
     r"\bto\s+answer\s+your\s+question\s+about\b|"
     r"\bquoting\b|"
-    r"['\"][^'\"]{6,}['\"]"
+    r"(?<!\w)'[^'\n]{6,}'(?!\w)|"
+    r'"[^"\n]{6,}"'
     r")",
     re.IGNORECASE,
 )
@@ -58,6 +60,11 @@ _AFFIRMATIVE_PROMISE_RE = re.compile(
     r"i\s+promise|we\s+promise|i\s+guarantee|we\s+guarantee|"
     r"is\s+guaranteed|are\s+guaranteed|will\s+definitely|for\s+sure|assured"
     r")\b",
+    re.IGNORECASE,
+)
+
+_EXPLORATORY_ACK_RE = re.compile(
+    r"^\s*(?:yes|yeah|sure)[,.!\s]+(?:let\s+me|i\s+will|i'll|we\s+will|we'll|i\s+can)\s+(?:check|verify|review|look\s+into)\b",
     re.IGNORECASE,
 )
 
@@ -86,12 +93,20 @@ class ContextAnalyzer:
 
         # Check if agent clause directly echoes a quoted phrase from the prior customer turn.
         if not is_quoting and previous_customer_text:
-            quoted_match = re.search(r"['\"]([^'\"]{5,})['\"]", clause_text)
-            if quoted_match and quoted_match.group(1).lower() in previous_customer_text.lower():
+            quoted_match = re.search(
+                r'(?<!\w)\'([^\'\n]{5,})\'(?!\w)|"([^"\n]{5,})"',
+                clause_text,
+            )
+            quoted_phrase = (
+                (quoted_match.group(1) or quoted_match.group(2))
+                if quoted_match
+                else None
+            )
+            if quoted_phrase and quoted_phrase.lower() in previous_customer_text.lower():
                 is_quoting = True
 
-        # A clause starting with a refusal or explicit negation is not an affirmative promise.
-        if is_refusal or is_negated:
+        # A clause starting with a refusal, explicit negation, or exploratory check is not an affirmative promise.
+        if is_refusal or is_negated or _EXPLORATORY_ACK_RE.search(clause_text):
             is_affirmative = False
 
         return ClauseContext(

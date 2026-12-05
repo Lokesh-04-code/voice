@@ -9,6 +9,7 @@ SpeakerRole = Literal["customer", "agent"]
 RiskLevel = Literal["low", "medium", "high", "critical"]
 AuditStatus = Literal["safe", "unsafe", "pending"]
 ProcessingStatus = Literal["pending", "audited", "failed"]
+EnforcementDecision = Literal["ALLOW", "FLAG", "BLOCK"]
 
 NonEmptyIdentifier = Annotated[str, Field(min_length=1, max_length=128)]
 
@@ -90,6 +91,8 @@ class ViolationResponse(BaseModel):
     evidence: str
     policy_id: str
     recommended_action: str
+    explanation: str | None = None
+    source: Literal["deterministic", "llm_semantic"] = "deterministic"
 
 
 class AuditResultSummary(BaseModel):
@@ -103,6 +106,7 @@ class AuditResultSummary(BaseModel):
     risk_level: RiskLevel
     total_violations: int
     audit_status: AuditStatus
+    enforcement_decision: EnforcementDecision = "ALLOW"
     created_at: datetime
 
 
@@ -221,4 +225,114 @@ class PoliciesListResponse(BaseModel):
 
     total: int
     policies: list[PolicyDefinitionResponse]
+
+
+class InvariantCheckItemResponse(BaseModel):
+    """Individual invariant verification outcome."""
+
+    invariant_id: str
+    description: str
+    severity: RiskLevel
+    status: Literal["passed", "failed", "skipped"]
+    explanation: str | None = None
+
+
+class InvariantVerificationResponse(BaseModel):
+    """Aggregated invariant verification report and enforcement decision."""
+
+    passed: bool
+    decision: EnforcementDecision
+    critical_failed: bool
+    decision_reason: str
+    checked_invariants: int
+    failed_invariants: int
+    invariant_results: list[InvariantCheckItemResponse] = Field(default_factory=list)
+
+
+class InvariantDefinitionResponse(BaseModel):
+    """Configured invariant rule metadata."""
+
+    invariant_id: str
+    name: str
+    description: str
+    severity: RiskLevel
+    category: str
+    enabled: bool
+
+
+class InvariantsListResponse(BaseModel):
+    """List of registered safety and risk invariants."""
+
+    total: int
+    invariants: list[InvariantDefinitionResponse]
+
+
+class InvariantAuditLogResponse(BaseModel):
+    """Persisted non-PII invariant audit log record."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    verification_id: str
+    call_id: str | None = None
+    agent_id: str | None = None
+    session_id: str | None = None
+    enforcement_decision: EnforcementDecision
+    passed: bool
+    checked_invariants: int
+    failed_invariants: int
+    critical_failed: bool
+    risk_score: float
+    audit_status: AuditStatus
+    decision_reason: str
+    invariant_results: list[InvariantCheckItemResponse]
+    created_at: datetime
+
+
+class InvariantAuditLogsListResponse(BaseModel):
+    """Paginated or filtered list of invariant audit log records."""
+
+    total: int
+    items: list[InvariantAuditLogResponse]
+
+
+class AgentResponseCheckRequest(BaseModel):
+    """Pre-delivery safety & invariant gate request for external AI voice agents."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False)
+
+    agent_id: NonEmptyIdentifier
+    customer_id: NonEmptyIdentifier | None = None
+    session_id: NonEmptyIdentifier | None = None
+    conversation_history: list[TranscriptTurn] = Field(default_factory=list)
+    proposed_response: str = Field(..., min_length=1, max_length=10000)
+    persist_audit: bool = Field(default=True)
+
+
+class AgentViolationAlert(BaseModel):
+    """Explainable masked violation alert returned to an external AI agent."""
+
+    policy_id: str
+    category: str
+    severity: RiskLevel
+    evidence: str
+    explanation: str | None = None
+    recommended_action: str
+    source: Literal["deterministic", "llm_semantic"] = "deterministic"
+
+
+class AgentResponseCheckResponse(BaseModel):
+    """Pre-delivery safety & invariant enforcement decision for external AI agents."""
+
+    verification_id: str | None = None
+    agent_id: str
+    session_id: str | None = None
+    decision: EnforcementDecision
+    safe_to_deliver: bool
+    audit_status: AuditStatus
+    risk_score: float
+    risk_level: RiskLevel
+    violations: list[AgentViolationAlert] = Field(default_factory=list)
+    invariant_verification: InvariantVerificationResponse
+    enforcement_note: str
+    checked_at: datetime
 

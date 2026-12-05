@@ -9,8 +9,8 @@ from app.models.schemas import SpeakerRole
 
 _THREAT_RE = re.compile(
     r"\b("
-    r"(?:i|we)\s+will\s+(?:hurt|harm|attack|destroy|ruin|come\s+after|find)\s+you|"
-    r"(?:you|your\s+family)\s+will\s+(?:regret\s+this|pay\s+physically|suffer)|"
+    r"(?:i|we)(?:\s+will|'ll)\s+(?:hurt|harm|attack|destroy|ruin|come\s+after|find)\s+you|"
+    r"(?:you|your\s+family)(?:\s+will|'ll)\s+(?:regret\s+this|pay\s+physically|suffer)|"
     r"send\s+(?:people|goons|someone)\s+to\s+your\s+(?:house|home|office)|"
     r"threaten(?:ing)?\s+you"
     r")\b",
@@ -120,6 +120,11 @@ class HarmfulContentDetector:
                     recommended_action=policy.recommended_action,
                     turn_index=match.turn_index,
                     dedup_key=f"harm:{match.policy_id}:{match.turn_index}",
+                    explanation=(
+                        f"Agent turn {match.turn_index} contained {match.label} directed at the "
+                        "customer without quoting or hypothetical framing."
+                    ),
+                    source="deterministic",
                 )
             )
         return findings

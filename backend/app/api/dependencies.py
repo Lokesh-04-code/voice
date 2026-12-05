@@ -1,7 +1,10 @@
 """FastAPI dependency providers for services and shared query filters."""
 
-from fastapi import HTTPException, Query, status
+from fastapi import Depends, HTTPException, Query, status
 
+from app.config import Settings, get_settings
+from app.engine.llm_evaluator import LLMSemanticsEvaluator
+from app.engine.pipeline import SafetyDetectionPipeline
 from app.models.schemas import RiskLevel
 from app.services.analytics_service import AnalyticsService
 from app.services.audit_service import AuditService
@@ -9,9 +12,15 @@ from app.services.filters import CallFilterParams, parse_date_bound
 from app.services.report_service import ReportService
 
 
-def get_audit_service() -> AuditService:
-    """Provide an AuditService instance."""
-    return AuditService()
+def get_audit_service(settings: Settings = Depends(get_settings)) -> AuditService:
+    """Provide an AuditService instance wired with optional LLM semantic evaluation."""
+    semantic_classifier = (
+        LLMSemanticsEvaluator.from_settings(settings)
+        if settings.llm_enabled and settings.llm_provider != "disabled"
+        else None
+    )
+    evaluator = SafetyDetectionPipeline(semantic_classifier=semantic_classifier)
+    return AuditService(evaluator=evaluator)
 
 
 def get_analytics_service() -> AnalyticsService:

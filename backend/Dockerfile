@@ -5,8 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     ENVIRONMENT=production \
     HOST=0.0.0.0 \
-    PORT=8000 \
-    DATABASE_URL=sqlite:////app/data/voiceguard.db
+    PORT=8000
 
 WORKDIR /app
 
@@ -15,10 +14,11 @@ RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+COPY alembic.ini ./alembic.ini
+COPY alembic ./alembic
 
 RUN groupadd --system appgroup \
     && useradd --system --gid appgroup --create-home appuser \
-    && mkdir -p /app/data \
     && chown -R appuser:appgroup /app
 
 USER appuser

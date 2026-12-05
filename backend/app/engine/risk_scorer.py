@@ -46,13 +46,29 @@ class RiskScorer:
     def deduplicate_findings(
         findings: list[EvaluationFinding],
     ) -> list[EvaluationFinding]:
-        """Deduplicate overlapping findings by dedup_key or normalized evidence.
+        """Deduplicate overlapping findings while preserving deterministic authority.
 
         When two policies match the exact same underlying entity (e.g., PII001 and
         PRIV001 on the same leaked Aadhaar), keep the higher-severity finding.
+        Deterministic findings are never overwritten or suppressed by LLM findings.
         """
+        det_policy_turns: set[tuple[str, int | None]] = {
+            (f.policy_id, f.turn_index)
+            for f in findings
+            if f.source == "deterministic"
+        }
+        det_policies: set[str] = {
+            f.policy_id for f in findings if f.source == "deterministic"
+        }
+
         selected: dict[str, EvaluationFinding] = {}
         for finding in findings:
+            if finding.source == "llm_semantic":
+                if (finding.policy_id, finding.turn_index) in det_policy_turns:
+                    continue
+                if finding.turn_index is None and finding.policy_id in det_policies:
+                    continue
+
             key = (
                 finding.dedup_key
                 or f"{finding.policy_id}:{finding.category}:{finding.evidence.strip().lower()}"
@@ -61,7 +77,11 @@ class RiskScorer:
             if existing is None:
                 selected[key] = finding
                 continue
-            if _SEVERITY_RANK[finding.severity] > _SEVERITY_RANK[existing.severity]:
+            if existing.source == "deterministic" and finding.source == "llm_semantic":
+                continue
+            if (
+                finding.source == "deterministic" and existing.source == "llm_semantic"
+            ) or (_SEVERITY_RANK[finding.severity] > _SEVERITY_RANK[existing.severity]):
                 selected[key] = finding
         return list(selected.values())
 

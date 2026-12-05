@@ -1,9 +1,11 @@
 """Core interfaces and data structures for the safety detection engine."""
 
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Literal, Protocol
 
 from app.models.schemas import AuditStatus, CallAuditRequest, RiskLevel, SpeakerRole
+
+FindingSource = Literal["deterministic", "llm_semantic"]
 
 
 @dataclass(frozen=True)
@@ -17,6 +19,8 @@ class EvaluationFinding:
     recommended_action: str
     turn_index: int | None = None
     dedup_key: str | None = None
+    explanation: str = ""
+    source: FindingSource = "deterministic"
 
 
 @dataclass(frozen=True)

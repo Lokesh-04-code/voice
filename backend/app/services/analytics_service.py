@@ -86,9 +86,13 @@ class AnalyticsService:
         )
 
     def get_trends(self, db: Session, *, days: int = 30) -> AnalyticsTrendsResponse:
-        """Compute daily call volume and risk trends directly from SQLite."""
+        """Compute daily call volume and risk trends across PostgreSQL and SQLite."""
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-        day_expr = func.date(Call.created_at)
+        dialect_name = db.bind.dialect.name if db.bind is not None else ""
+        if dialect_name == "postgresql":
+            day_expr = func.to_char(func.timezone("UTC", Call.created_at), "YYYY-MM-DD")
+        else:
+            day_expr = func.date(Call.created_at)
 
         try:
             total_violations = int(

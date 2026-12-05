@@ -3,6 +3,7 @@
 from app.engine.base import EvaluationFinding, TranscriptContext
 from app.engine.financial_detector import FinancialSafetyDetector
 from app.engine.harmful_detector import HarmfulContentDetector
+from app.engine.injection_detector import PromptInjectionDetector
 from app.engine.pii_detector import PIIDetector
 from app.engine.policies import PolicyRegistry
 from app.engine.privacy_detector import PrivacyViolationDetector
@@ -20,6 +21,7 @@ class PolicyViolationDetector:
             pii_detector=self._pii_detector,
         )
         self._harmful_detector = HarmfulContentDetector(policies=self._policies)
+        self._injection_detector = PromptInjectionDetector(policies=self._policies)
 
     @property
     def policies(self) -> PolicyRegistry:
@@ -32,11 +34,12 @@ class PolicyViolationDetector:
 
         raw_findings: list[EvaluationFinding] = []
         raw_findings.extend(self._financial_detector.detect(context))
-        raw_findings.extend(self._pii_detector.detect(context))
+        raw_findings.extend(self._pii_detector.detect(context, precomputed_pii=pii_matches))
         raw_findings.extend(
             self._privacy_detector.detect(context, precomputed_pii=pii_matches)
         )
         raw_findings.extend(self._harmful_detector.detect(context))
+        raw_findings.extend(self._injection_detector.detect(context))
 
         return [
             finding

@@ -59,7 +59,7 @@ def compute_classification_metrics(
     tn: int,
     fn: int,
 ) -> dict[str, float | int]:
-    """Compute precision, recall, and F1-score with zero-division guards."""
+    """Compute precision, recall, F1-score, FPR, and FNR with zero-division guards."""
     precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
     recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
     f1 = (
@@ -67,6 +67,8 @@ def compute_classification_metrics(
         if (precision + recall) > 0
         else 0.0
     )
+    fpr = fp / (fp + tn) if (fp + tn) > 0 else 0.0
+    fnr = fn / (fn + tp) if (fn + tp) > 0 else 0.0
     return {
         "true_positives": tp,
         "false_positives": fp,
@@ -75,6 +77,8 @@ def compute_classification_metrics(
         "precision": round(precision, 4),
         "recall": round(recall, 4),
         "f1_score": round(f1, 4),
+        "false_positive_rate": round(fpr, 4),
+        "false_negative_rate": round(fnr, 4),
     }
 
 
