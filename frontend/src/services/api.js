@@ -1,11 +1,45 @@
 import axios from 'axios'
+import { buildFilterQueryParams } from '../utils/formatters'
 
-const apiBaseUrl =
+export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
 
+export const MONITORING_KEY_STORAGE = 'vg_monitoring_api_key'
+
+export function getStoredMonitoringKey() {
+  try {
+    return window?.localStorage?.getItem(MONITORING_KEY_STORAGE) || ''
+  } catch {
+    return ''
+  }
+}
+
+export function setStoredMonitoringKey(value) {
+  try {
+    if (!window?.localStorage) return
+    const clean = String(value || '').trim()
+    if (clean) {
+      window.localStorage.setItem(MONITORING_KEY_STORAGE, clean)
+    } else {
+      window.localStorage.removeItem(MONITORING_KEY_STORAGE)
+    }
+  } catch {
+    // ignore storage failures in restricted contexts
+  }
+}
+
 export const apiClient = axios.create({
-  baseURL: apiBaseUrl,
-  timeout: 10000,
+  baseURL: API_BASE_URL,
+  timeout: 12000,
+})
+
+apiClient.interceptors.request.use((config) => {
+  const apiKey = getStoredMonitoringKey()
+  if (apiKey) {
+    config.headers = config.headers || {}
+    config.headers['X-API-Key'] = apiKey
+  }
+  return config
 })
 
 export function extractApiError(error, fallback = 'An unexpected API error occurred') {
@@ -63,13 +97,24 @@ export async function fetchAnalyticsTrends(days = 30) {
   return response.data
 }
 
+export async function fetchDashboardAnalytics(filters = {}) {
+  const response = await apiClient.get('/analytics/dashboard', {
+    params: buildFilterQueryParams(filters),
+  })
+  return response.data
+}
+
+export async function fetchViolations(params = {}) {
+  const response = await apiClient.get('/analytics/violations', {
+    params: buildFilterQueryParams(params),
+  })
+  return response.data
+}
+
 export async function fetchCalls(params = {}) {
-  const cleanParams = Object.fromEntries(
-    Object.entries(params).filter(
-      ([, value]) => value !== undefined && value !== null && value !== '',
-    ),
-  )
-  const response = await apiClient.get('/calls', { params: cleanParams })
+  const response = await apiClient.get('/calls', {
+    params: buildFilterQueryParams(params),
+  })
   return response.data
 }
 
@@ -88,19 +133,45 @@ export async function fetchPolicies() {
   return response.data
 }
 
+export async function fetchInvariants() {
+  const response = await apiClient.get('/agent/invariants')
+  return response.data
+}
+
+export async function fetchInvariantAuditLogs(params = {}) {
+  const response = await apiClient.get('/agent/audit-logs', {
+    params: buildFilterQueryParams(params),
+  })
+  return response.data
+}
+
 export async function fetchLatestBenchmark() {
   const response = await apiClient.get('/benchmarks/latest')
   return response.data
 }
 
-export async function downloadAuditReportCsv(params = {}) {
-  const cleanParams = Object.fromEntries(
-    Object.entries(params).filter(
-      ([, value]) => value !== undefined && value !== null && value !== '',
-    ),
+export async function fetchHybridEvaluation() {
+  const response = await apiClient.get('/benchmarks/hybrid')
+  return response.data
+}
+
+export async function fetchRealtimeSessions(params = {}) {
+  const response = await apiClient.get('/realtime/sessions', {
+    params: buildFilterQueryParams(params),
+  })
+  return response.data
+}
+
+export async function fetchRealtimeSessionDetail(conversationId) {
+  const response = await apiClient.get(
+    `/realtime/sessions/${encodeURIComponent(conversationId)}`,
   )
+  return response.data
+}
+
+export async function downloadAuditReportCsv(params = {}) {
   const response = await apiClient.get('/reports/export', {
-    params: cleanParams,
+    params: buildFilterQueryParams(params),
     responseType: 'blob',
   })
   const blobUrl = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv' }))

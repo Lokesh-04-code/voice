@@ -1,25 +1,56 @@
 const ACCENT_MAP = {
-  cyan: 'border-cyan-500/25 bg-cyan-500/5 text-cyan-400',
-  emerald: 'border-emerald-500/25 bg-emerald-500/5 text-emerald-400',
-  rose: 'border-rose-500/25 bg-rose-500/5 text-rose-400',
-  amber: 'border-amber-500/25 bg-amber-500/5 text-amber-400',
-  slate: 'border-slate-700 bg-slate-800/40 text-slate-300',
+  blue: {
+    pill: 'bg-[#3B82F6]/12 text-[#3B82F6] border-[#3B82F6]/30',
+    dot: 'bg-[#3B82F6]',
+  },
+  violet: {
+    pill: 'bg-[#8B5CF6]/12 text-[#8B5CF6] border-[#8B5CF6]/30',
+    dot: 'bg-[#8B5CF6]',
+  },
+  cyan: {
+    pill: 'bg-[#06B6D4]/12 text-[#06B6D4] border-[#06B6D4]/30',
+    dot: 'bg-[#06B6D4]',
+  },
+  emerald: {
+    pill: 'bg-emerald-500/12 text-emerald-500 border-emerald-500/30',
+    dot: 'bg-emerald-500',
+  },
+  amber: {
+    pill: 'bg-amber-500/12 text-amber-500 border-amber-500/30',
+    dot: 'bg-amber-500',
+  },
+  rose: {
+    pill: 'bg-red-500/12 text-red-500 border-red-500/30',
+    dot: 'bg-red-500',
+  },
+  slate: {
+    pill: 'bg-slate-500/12 vg-text-secondary border-slate-500/30',
+    dot: 'bg-slate-400',
+  },
 }
 
-export function KpiCard({ label, value, subtitle, accent = 'cyan' }) {
-  const accentStyle = ACCENT_MAP[accent] || ACCENT_MAP.cyan
+export function KpiCard({ label, value, subtitle, accent = 'blue', icon = null }) {
+  const styles = ACCENT_MAP[accent] || ACCENT_MAP.blue
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-lg transition-colors hover:border-slate-700">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+    <div className="vg-card p-5 hover:border-[#3B82F6]/40">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wider vg-text-secondary">
           {label}
         </p>
-        <span className={`h-2.5 w-2.5 rounded-full border ${accentStyle}`} />
+        {icon ? (
+          <span
+            className={`flex h-8 w-8 items-center justify-center rounded-lg border ${styles.pill}`}
+          >
+            {icon}
+          </span>
+        ) : (
+          <span className={`h-2.5 w-2.5 rounded-full ${styles.dot}`} />
+        )}
       </div>
-      <p className="mt-3 text-3xl font-bold tracking-tight text-white">
+      <p className="mt-3 text-2xl font-bold tracking-tight vg-text sm:text-3xl">
         {value}
       </p>
-      {subtitle && <p className="mt-1.5 text-xs text-slate-400">{subtitle}</p>}
+      {subtitle && <p className="mt-1.5 text-xs vg-text-muted">{subtitle}</p>}
     </div>
   )
 }

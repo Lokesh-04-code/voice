@@ -157,8 +157,8 @@ export function NewAuditPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-white">New Call Audit</h2>
-        <p className="mt-1 text-sm text-slate-400">
+        <h2 className="text-2xl font-bold tracking-tight vg-text">New Call Audit</h2>
+        <p className="mt-1 text-sm vg-text-secondary">
           Submit a voice conversation transcript to run real-time safety &amp; invariant checks
         </p>
       </div>
@@ -168,16 +168,16 @@ export function NewAuditPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-lg lg:col-span-7"
+          className="space-y-5 vg-card p-6 lg:col-span-7"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-slate-300">Call ID</label>
+                <label className="text-xs font-medium vg-text-secondary">Call ID</label>
                 <button
                   type="button"
                   onClick={() => setCallId(generateCallId())}
-                  className="text-[11px] font-medium text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                  className="text-[11px] font-medium text-[#06B6D4] hover:underline cursor-pointer"
                 >
                   Generate ID
                 </button>
@@ -187,12 +187,12 @@ export function NewAuditPage() {
                 required
                 value={callId}
                 onChange={(e) => setCallId(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white focus:border-cyan-500 focus:outline-none"
+                className="vg-input mt-1.5 w-full px-3 py-2 font-mono text-sm"
               />
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-300">
+              <label className="text-xs font-medium vg-text-secondary">
                 Duration (seconds)
               </label>
               <input
@@ -203,12 +203,12 @@ export function NewAuditPage() {
                 required
                 value={duration}
                 onChange={(e) => setDuration(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                className="vg-input mt-1.5 w-full px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-300">
+              <label className="text-xs font-medium vg-text-secondary">
                 Customer ID
               </label>
               <input
@@ -216,12 +216,12 @@ export function NewAuditPage() {
                 required
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                className="vg-input mt-1.5 w-full px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-300">
+              <label className="text-xs font-medium vg-text-secondary">
                 Agent ID
               </label>
               <input
@@ -229,25 +229,25 @@ export function NewAuditPage() {
                 required
                 value={agentId}
                 onChange={(e) => setAgentId(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                className="vg-input mt-1.5 w-full px-3 py-2 text-sm"
               />
             </div>
           </div>
 
-          <div className="border-t border-slate-800 pt-4">
+          <div className="border-t border-[var(--vg-border)] pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-white">
+                <h3 className="text-sm font-semibold vg-text">
                   Transcript Input
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs vg-text-secondary">
                   Switch between turn-by-turn entry and full transcript paste without losing edits
                 </p>
               </div>
               <div
                 role="tablist"
                 aria-label="Transcript input mode"
-                className="inline-flex rounded-xl border border-slate-700 bg-slate-950 p-1"
+                className="inline-flex rounded-xl border border-[var(--vg-border)] bg-[var(--vg-surface-alt)] p-1"
               >
                 <button
                   type="button"
@@ -259,8 +259,8 @@ export function NewAuditPage() {
                   }}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     inputMode === 'manual'
-                      ? 'bg-cyan-500 text-slate-950'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-[#3B82F6] text-white'
+                      : 'vg-text-secondary hover:text-[var(--vg-text)]'
                   }`}
                 >
                   Manual Turn Input ({manualTurns.length})
@@ -275,8 +275,8 @@ export function NewAuditPage() {
                   }}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     inputMode === 'paste'
-                      ? 'bg-cyan-500 text-slate-950'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-[#3B82F6] text-white'
+                      : 'vg-text-secondary hover:text-[var(--vg-text)]'
                   }`}
                 >
                   Paste Complete Transcript ({parsedTurns.length})
@@ -287,21 +287,21 @@ export function NewAuditPage() {
             {inputMode === 'manual' ? (
               <div className="mt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-400">
+                  <span className="text-xs font-medium vg-text-secondary">
                     Conversation Turns ({manualTurns.length})
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => addManualTurn('customer')}
-                      className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/40 cursor-pointer"
+                      className="rounded-lg border border-[var(--vg-border)] bg-[var(--vg-surface-alt)] px-3 py-1.5 text-xs font-medium vg-text hover:border-[#3B82F6]/40 cursor-pointer"
                     >
                       + Customer Turn
                     </button>
                     <button
                       type="button"
                       onClick={() => addManualTurn('agent')}
-                      className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 cursor-pointer"
+                      className="rounded-lg border border-[#3B82F6]/40 bg-[#3B82F6]/12 px-3 py-1.5 text-xs font-medium text-[#3B82F6] hover:bg-[#3B82F6]/20 cursor-pointer"
                     >
                       + Agent Turn
                     </button>
@@ -312,7 +312,7 @@ export function NewAuditPage() {
                   {manualTurns.map((turn, idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5"
+                      className="vg-card-alt p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -320,7 +320,7 @@ export function NewAuditPage() {
                             value={turn.speaker}
                             onChange={(e) => updateManualTurn(idx, 'speaker', e.target.value)}
                             aria-label={`Turn ${idx + 1} speaker`}
-                            className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white"
+                            className="vg-input px-2.5 py-1 text-xs font-semibold"
                           >
                             <option value="customer">customer</option>
                             <option value="agent">agent</option>
@@ -333,14 +333,14 @@ export function NewAuditPage() {
                             onChange={(e) => updateManualTurn(idx, 'timestamp', e.target.value)}
                             placeholder="ts (s)"
                             aria-label={`Turn ${idx + 1} timestamp`}
-                            className="w-20 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200"
+                            className="vg-input w-20 px-2 py-1 text-xs"
                           />
                         </div>
                         {manualTurns.length > 1 && (
                           <button
                             type="button"
                             onClick={() => removeManualTurn(idx)}
-                            className="text-xs text-rose-400 hover:text-rose-300 cursor-pointer"
+                            className="text-xs text-red-500 hover:underline cursor-pointer"
                           >
                             Remove
                           </button>
@@ -352,7 +352,7 @@ export function NewAuditPage() {
                         value={turn.text}
                         onChange={(e) => updateManualTurn(idx, 'text', e.target.value)}
                         placeholder={`Enter ${turn.speaker} message...`}
-                        className="mt-2.5 w-full rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                        className="vg-input mt-2.5 w-full px-3 py-2 text-sm"
                       />
                     </div>
                   ))}
@@ -363,30 +363,30 @@ export function NewAuditPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="raw-transcript-input"
-                    className="text-xs font-medium text-slate-300"
+                    className="text-xs font-medium vg-text-secondary"
                   >
-                    Paste Conversation (format: <span className="font-mono text-cyan-300">Customer: ...</span> /{' '}
-                    <span className="font-mono text-cyan-300">Agent: ...</span>)
+                    Paste Conversation (format: <span className="font-mono text-[#06B6D4]">Customer: ...</span> /{' '}
+                    <span className="font-mono text-[#06B6D4]">Agent: ...</span>)
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={handleLoadSample}
-                      className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:border-cyan-500/40 cursor-pointer"
+                      className="rounded-lg border border-[var(--vg-border)] bg-[var(--vg-surface-alt)] px-2.5 py-1 text-[11px] font-medium vg-text-secondary hover:border-[#3B82F6]/40 cursor-pointer"
                     >
                       Load Sample
                     </button>
                     <button
                       type="button"
                       onClick={handleCopyManualToPaste}
-                      className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:border-cyan-500/40 cursor-pointer"
+                      className="rounded-lg border border-[var(--vg-border)] bg-[var(--vg-surface-alt)] px-2.5 py-1 text-[11px] font-medium vg-text-secondary hover:border-[#3B82F6]/40 cursor-pointer"
                     >
                       Import Manual Turns
                     </button>
                     <button
                       type="button"
                       onClick={handleParseClick}
-                      className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 cursor-pointer"
+                      className="rounded-lg border border-[#3B82F6]/40 bg-[#3B82F6]/12 px-2.5 py-1 text-[11px] font-semibold text-[#3B82F6] hover:bg-[#3B82F6]/20 cursor-pointer"
                     >
                       Parse Transcript
                     </button>
@@ -399,15 +399,15 @@ export function NewAuditPage() {
                   value={rawTranscript}
                   onChange={(e) => handleRawTranscriptChange(e.target.value)}
                   placeholder={`Customer: Hello, can you guarantee my loan?\nAgent: No, loan approval depends on eligibility verification.\n[8.5s] Customer: Understood, thank you.`}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  className="vg-input w-full px-3.5 py-2.5 font-mono text-xs leading-relaxed"
                 />
 
                 {parseErrors.length > 0 && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-rose-500/30 bg-rose-950/30 p-3 text-xs text-rose-200"
+                    className="rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-400"
                   >
-                    <p className="font-semibold text-rose-300">
+                    <p className="font-semibold text-red-500">
                       Transcript Parsing Errors ({parseErrors.length})
                     </p>
                     <ul className="mt-1.5 list-disc space-y-1 pl-4">
@@ -419,15 +419,15 @@ export function NewAuditPage() {
                 )}
 
                 {parsedTurns.length > 0 && (
-                  <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+                  <div className="vg-card-alt space-y-2.5 p-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-emerald-300">
+                      <p className="text-xs font-semibold text-emerald-500">
                         Parsed Turns Preview ({parsedTurns.length} — editable before submission)
                       </p>
                       <button
                         type="button"
                         onClick={handleCopyParsedToManual}
-                        className="text-[11px] font-medium text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                        className="text-[11px] font-medium text-[#06B6D4] hover:underline cursor-pointer"
                       >
                         Edit in Manual Mode &rarr;
                       </button>
@@ -436,7 +436,7 @@ export function NewAuditPage() {
                       {parsedTurns.map((turn, idx) => (
                         <div
                           key={idx}
-                          className="rounded-lg border border-slate-800 bg-slate-900/80 p-2.5"
+                          className="rounded-lg border border-[var(--vg-border)] bg-[var(--vg-surface)] p-2.5"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
@@ -444,7 +444,7 @@ export function NewAuditPage() {
                                 value={turn.speaker}
                                 onChange={(e) => updateParsedTurn(idx, 'speaker', e.target.value)}
                                 aria-label={`Parsed turn ${idx + 1} speaker`}
-                                className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs font-semibold text-white"
+                                className="vg-input px-2 py-1 text-xs font-semibold"
                               >
                                 <option value="customer">customer</option>
                                 <option value="agent">agent</option>
@@ -456,14 +456,14 @@ export function NewAuditPage() {
                                 value={turn.timestamp}
                                 onChange={(e) => updateParsedTurn(idx, 'timestamp', e.target.value)}
                                 aria-label={`Parsed turn ${idx + 1} timestamp`}
-                                className="w-20 rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200"
+                                className="vg-input w-20 px-2 py-1 text-xs"
                               />
                             </div>
                             {parsedTurns.length > 1 && (
                               <button
                                 type="button"
                                 onClick={() => removeParsedTurn(idx)}
-                                className="text-xs text-rose-400 hover:text-rose-300 cursor-pointer"
+                                className="text-xs text-red-500 hover:underline cursor-pointer"
                               >
                                 Remove
                               </button>
@@ -473,7 +473,7 @@ export function NewAuditPage() {
                             rows={2}
                             value={turn.text}
                             onChange={(e) => updateParsedTurn(idx, 'text', e.target.value)}
-                            className="mt-2 w-full rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                            className="vg-input mt-2 w-full px-2.5 py-1.5 text-xs"
                           />
                         </div>
                       ))}
@@ -488,7 +488,7 @@ export function NewAuditPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50 transition-colors cursor-pointer"
+              className="rounded-xl bg-[#3B82F6] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2563EB] disabled:opacity-50 transition-colors cursor-pointer"
             >
               {submitting ? 'Auditing Transcript...' : 'Submit for Safety Audit'}
             </button>
@@ -496,19 +496,19 @@ export function NewAuditPage() {
         </form>
 
         {/* Audit Result Panel */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-lg lg:col-span-5">
-          <h3 className="text-sm font-semibold text-white">Audit Output</h3>
+        <section className="vg-card p-6 lg:col-span-5">
+          <h3 className="text-sm font-semibold vg-text">Audit Output</h3>
           {!result ? (
-            <p className="mt-3 text-sm text-slate-400">
+            <p className="mt-3 text-sm vg-text-secondary">
               Submit a transcript to inspect the live safety evaluation, risk score,
               masked violation evidence, and persisted audit record.
             </p>
           ) : (
             <div className="mt-4 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+              <div className="vg-card-alt flex flex-wrap items-center justify-between gap-2 p-4">
                 <div>
-                  <p className="text-xs text-slate-400">Risk Score</p>
-                  <p className="mt-1 text-3xl font-bold text-white">
+                  <p className="text-xs vg-text-secondary">Risk Score</p>
+                  <p className="mt-1 text-3xl font-bold vg-text">
                     {result.audit_result.risk_score.toFixed(1)}
                   </p>
                 </div>
@@ -517,10 +517,10 @@ export function NewAuditPage() {
                     <span
                       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${
                         result.audit_result.enforcement_decision === 'BLOCK'
-                          ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                          ? 'border-red-500/40 bg-red-500/15 text-red-500'
                           : result.audit_result.enforcement_decision === 'FLAG'
-                            ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                            : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                            ? 'border-amber-500/40 bg-amber-500/15 text-amber-500'
+                            : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500'
                       }`}
                     >
                       {result.audit_result.enforcement_decision}
@@ -531,14 +531,14 @@ export function NewAuditPage() {
                 </div>
               </div>
 
-              <div className="space-y-2 text-xs text-slate-300">
+              <div className="space-y-2 text-xs vg-text-secondary">
                 <p>
-                  <span className="text-slate-400">Call ID: </span>
-                  <span className="font-mono text-cyan-300">{result.call_id}</span>
+                  <span>Call ID: </span>
+                  <span className="font-mono text-[#06B6D4]">{result.call_id}</span>
                 </p>
                 <p>
-                  <span className="text-slate-400">Total Violations: </span>
-                  <strong className="text-white">
+                  <span>Total Violations: </span>
+                  <strong className="vg-text">
                     {result.audit_result.total_violations}
                   </strong>
                 </p>
@@ -546,25 +546,25 @@ export function NewAuditPage() {
 
               {result.audit_result.violations.length > 0 && (
                 <div className="space-y-2.5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <p className="text-xs font-semibold uppercase tracking-wider vg-text-secondary">
                     Violations Detected
                   </p>
                   {result.audit_result.violations.map((v) => (
                     <div
                       key={v.violation_id}
-                      className="rounded-xl border border-rose-500/25 bg-rose-950/20 p-3 text-xs"
+                      className="rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-xs"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-mono font-semibold text-cyan-300">
+                        <span className="font-mono font-semibold text-[#06B6D4]">
                           {v.policy_id} ({v.category})
                         </span>
                         <RiskLevelBadge level={v.severity} />
                       </div>
-                      <p className="mt-1.5 text-slate-200">{v.evidence}</p>
+                      <p className="mt-1.5 vg-text">{v.evidence}</p>
                       {v.explanation && (
-                        <p className="mt-1 text-slate-300">Reason: {v.explanation}</p>
+                        <p className="mt-1 vg-text-secondary">Reason: {v.explanation}</p>
                       )}
-                      <p className="mt-1 text-slate-400">
+                      <p className="mt-1 vg-text-muted">
                         Action: {v.recommended_action}
                       </p>
                     </div>
@@ -574,7 +574,7 @@ export function NewAuditPage() {
 
               <Link
                 to={`/calls/${encodeURIComponent(result.call_id)}`}
-                className="inline-flex w-full items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20"
+                className="inline-flex w-full items-center justify-center rounded-xl border border-[#3B82F6]/40 bg-[#3B82F6]/12 px-4 py-2 text-xs font-semibold text-[#3B82F6] hover:bg-[#3B82F6]/20"
               >
                 Open Full Audit Details &rarr;
               </Link>

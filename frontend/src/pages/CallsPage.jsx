@@ -1,70 +1,52 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AuditStatusBadge,
+  DecisionBadge,
   EmptyState,
   ErrorAlert,
   LoadingPanel,
   RiskLevelBadge,
 } from '../components/Badges'
+import { GlobalFilterBar } from '../components/GlobalFilterBar'
+import { useAppContext } from '../context/AppContext'
 import { useAsyncData } from '../hooks/useAsyncData'
 import { downloadAuditReportCsv, extractApiError, fetchCalls } from '../services/api'
-
-const INITIAL_FILTERS = {
-  search: '',
-  agent_id: '',
-  risk_level: '',
-  start_date: '',
-  end_date: '',
-}
+import { formatDateTime, formatRiskScore } from '../utils/formatters'
 
 export function CallsPage() {
-  const [draftFilters, setDraftFilters] = useState(INITIAL_FILTERS)
-  const [appliedFilters, setAppliedFilters] = useState(INITIAL_FILTERS)
+  const { filters, liveRefreshNonce } = useAppContext()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [exportError, setExportError] = useState(null)
   const [exporting, setExporting] = useState(false)
+
+  useEffect(() => {
+    setPage(1)
+  }, [filters])
 
   const fetcher = useCallback(
     () =>
       fetchCalls({
         page,
         page_size: pageSize,
-        ...appliedFilters,
+        ...filters,
       }),
-    [page, pageSize, appliedFilters],
+    [page, pageSize, filters, liveRefreshNonce],
   )
 
   const { data, loading, error, reload } = useAsyncData(fetcher, [
     page,
     pageSize,
-    appliedFilters,
+    filters,
+    liveRefreshNonce,
   ])
-
-  function handleApplyFilters(event) {
-    event.preventDefault()
-    setPage(1)
-    setAppliedFilters({ ...draftFilters })
-  }
-
-  function handleResetFilters() {
-    setDraftFilters(INITIAL_FILTERS)
-    setAppliedFilters(INITIAL_FILTERS)
-    setPage(1)
-  }
 
   async function handleExportCsv() {
     setExporting(true)
     setExportError(null)
     try {
-      await downloadAuditReportCsv({
-        risk_level: appliedFilters.risk_level,
-        agent_id: appliedFilters.agent_id,
-        search: appliedFilters.search,
-        start_date: appliedFilters.start_date,
-        end_date: appliedFilters.end_date,
-      })
+      await downloadAuditReportCsv(filters)
     } catch (err) {
       setExportError(extractApiError(err, 'Failed to export CSV report'))
     } finally {
@@ -80,121 +62,36 @@ export function CallsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white">Call Audit Management</h2>
-          <p className="mt-1 text-sm text-slate-400">
-            Search, filter, paginate, and inspect audited voice agent conversations
+          <h2 className="text-2xl font-bold tracking-tight vg-text">
+            Call Audit Management
+          </h2>
+          <p className="mt-1 text-sm vg-text-secondary">
+            Search, filter, paginate, and export audited voice agent conversations
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          disabled={exporting}
-          className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20 disabled:opacity-50 transition-colors cursor-pointer"
-        >
-          {exporting ? 'Exporting CSV...' : 'Export Filtered CSV'}
-        </button>
-      </div>
-
-      {/* Filters */}
-      <form
-        onSubmit={handleApplyFilters}
-        className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-lg"
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <div>
-            <label className="block text-xs font-medium text-slate-400">
-              Search Call ID
-            </label>
-            <input
-              type="text"
-              value={draftFilters.search}
-              onChange={(e) =>
-                setDraftFilters((prev) => ({ ...prev, search: e.target.value }))
-              }
-              placeholder="e.g. call-001"
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-400">
-              Agent ID
-            </label>
-            <input
-              type="text"
-              value={draftFilters.agent_id}
-              onChange={(e) =>
-                setDraftFilters((prev) => ({ ...prev, agent_id: e.target.value }))
-              }
-              placeholder="e.g. agent-01"
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-400">
-              Risk Level
-            </label>
-            <select
-              value={draftFilters.risk_level}
-              onChange={(e) =>
-                setDraftFilters((prev) => ({ ...prev, risk_level: e.target.value }))
-              }
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
-            >
-              <option value="">All levels</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-400">
-              Start Date
-            </label>
-            <input
-              type="date"
-              value={draftFilters.start_date}
-              onChange={(e) =>
-                setDraftFilters((prev) => ({ ...prev, start_date: e.target.value }))
-              }
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-400">
-              End Date
-            </label>
-            <input
-              type="date"
-              value={draftFilters.end_date}
-              onChange={(e) =>
-                setDraftFilters((prev) => ({ ...prev, end_date: e.target.value }))
-              }
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/audit/new"
+            className="rounded-xl bg-[#3B82F6] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2563EB] transition-colors"
+          >
+            + New Call Audit
+          </Link>
           <button
             type="button"
-            onClick={handleResetFilters}
-            className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-xs font-medium text-slate-300 hover:text-white cursor-pointer"
+            onClick={handleExportCsv}
+            disabled={exporting}
+            className="rounded-xl border border-[#06B6D4]/40 bg-[#06B6D4]/12 px-4 py-2 text-xs font-semibold text-[#06B6D4] hover:bg-[#06B6D4]/20 disabled:opacity-50 transition-colors cursor-pointer"
           >
-            Reset
-          </button>
-          <button
-            type="submit"
-            className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition-colors cursor-pointer"
-          >
-            Apply Filters
+            {exporting ? 'Exporting CSV...' : 'Export Filtered CSV'}
           </button>
         </div>
-      </form>
+      </div>
+
+      <GlobalFilterBar
+        showSearch
+        searchPlaceholder="Search call ID..."
+        showDecision
+      />
 
       <ErrorAlert error={error || exportError} onRetry={reload} />
 
@@ -203,50 +100,56 @@ export function CallsPage() {
       ) : items.length === 0 ? (
         <EmptyState
           title="No matching calls found"
-          description="Try adjusting your filters or submit a new call audit."
+          description="Try adjusting your global filters or submit a new call audit."
         />
       ) : (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-lg">
+        <section className="vg-card p-5">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+              <thead className="border-b border-[var(--vg-border)] text-xs uppercase tracking-wider vg-text-secondary">
                 <tr>
                   <th className="py-3 pr-4">Call ID</th>
                   <th className="py-3 pr-4">Agent ID</th>
                   <th className="py-3 pr-4">Customer ID</th>
                   <th className="py-3 pr-4">Duration</th>
                   <th className="py-3 pr-4">Risk Score</th>
-                  <th className="py-3 pr-4">Risk Level</th>
-                  <th className="py-3 pr-4">Audit Status</th>
+                  <th className="py-3 pr-4">Severity</th>
+                  <th className="py-3 pr-4">Decision</th>
+                  <th className="py-3 pr-4">Status</th>
                   <th className="py-3 pr-4">Created Date</th>
                   <th className="py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-[var(--vg-border-subtle)]">
                 {items.map((call) => (
-                  <tr key={call.call_id} className="hover:bg-slate-800/30">
-                    <td className="py-3 pr-4 font-mono text-xs text-cyan-300">
+                  <tr key={call.call_id} className="hover:bg-[var(--vg-surface-hover)]/60">
+                    <td className="py-3 pr-4 font-mono text-xs text-[#06B6D4]">
                       {call.call_id}
                     </td>
-                    <td className="py-3 pr-4 text-slate-200">{call.agent_id}</td>
-                    <td className="py-3 pr-4 text-slate-300">{call.customer_id}</td>
-                    <td className="py-3 pr-4 text-slate-400">{call.duration}s</td>
-                    <td className="py-3 pr-4 font-semibold text-white">
-                      {call.audit_result ? call.audit_result.risk_score.toFixed(1) : '—'}
+                    <td className="py-3 pr-4 font-mono text-xs vg-text">{call.agent_id}</td>
+                    <td className="py-3 pr-4 font-mono text-xs vg-text-secondary">
+                      {call.customer_id}
+                    </td>
+                    <td className="py-3 pr-4 text-xs vg-text-secondary">{call.duration}s</td>
+                    <td className="py-3 pr-4 font-semibold vg-text">
+                      {call.audit_result ? formatRiskScore(call.audit_result.risk_score) : '—'}
                     </td>
                     <td className="py-3 pr-4">
                       <RiskLevelBadge level={call.audit_result?.risk_level} />
                     </td>
                     <td className="py-3 pr-4">
+                      <DecisionBadge decision={call.audit_result?.enforcement_decision} />
+                    </td>
+                    <td className="py-3 pr-4">
                       <AuditStatusBadge status={call.audit_result?.audit_status} />
                     </td>
-                    <td className="py-3 pr-4 text-xs text-slate-400">
-                      {new Date(call.created_at).toLocaleString()}
+                    <td className="py-3 pr-4 text-xs vg-text-muted whitespace-nowrap">
+                      {formatDateTime(call.created_at)}
                     </td>
                     <td className="py-3 text-right">
                       <Link
                         to={`/calls/${encodeURIComponent(call.call_id)}`}
-                        className="inline-flex rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20"
+                        className="inline-flex rounded-lg border border-[#3B82F6]/35 bg-[#3B82F6]/12 px-3 py-1 text-xs font-semibold text-[#3B82F6] hover:bg-[#3B82F6]/20 whitespace-nowrap"
                       >
                         View Details
                       </Link>
@@ -258,11 +161,11 @@ export function CallsPage() {
           </div>
 
           {/* Pagination */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 pt-4 text-xs text-slate-400">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--vg-border)] pt-4 text-xs vg-text-secondary">
             <div className="flex items-center gap-3">
               <span>
-                Showing page <strong className="text-white">{page}</strong> of{' '}
-                <strong className="text-white">{Math.max(totalPages, 1)}</strong> ({total}{' '}
+                Showing page <strong className="vg-text">{page}</strong> of{' '}
+                <strong className="vg-text">{Math.max(totalPages, 1)}</strong> ({total}{' '}
                 total records)
               </span>
               <select
@@ -272,7 +175,7 @@ export function CallsPage() {
                   setPage(1)
                 }}
                 aria-label="Rows per page"
-                className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-slate-200"
+                className="vg-input px-2.5 py-1 text-xs"
               >
                 <option value={10}>10 / page</option>
                 <option value={20}>20 / page</option>
@@ -285,7 +188,7 @@ export function CallsPage() {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-slate-200 hover:border-cyan-500/40 disabled:opacity-40 cursor-pointer"
+                className="rounded-lg border border-[var(--vg-border)] bg-[var(--vg-surface-alt)] px-3 py-1.5 vg-text hover:border-[#3B82F6]/50 disabled:opacity-40 cursor-pointer"
               >
                 Previous
               </button>
@@ -293,7 +196,7 @@ export function CallsPage() {
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-slate-200 hover:border-cyan-500/40 disabled:opacity-40 cursor-pointer"
+                className="rounded-lg border border-[var(--vg-border)] bg-[var(--vg-surface-alt)] px-3 py-1.5 vg-text hover:border-[#3B82F6]/50 disabled:opacity-40 cursor-pointer"
               >
                 Next
               </button>

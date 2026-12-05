@@ -6,19 +6,21 @@ from datetime import datetime, time, timezone
 from sqlalchemy import Select, select
 from sqlalchemy.orm import joinedload, selectinload
 
-from app.models.db_models import AuditResult, Call
-from app.models.schemas import RiskLevel
+from app.models.db_models import AuditResult, Call, Violation
+from app.models.schemas import EnforcementDecision, RiskLevel
 
 
 @dataclass(frozen=True)
 class CallFilterParams:
-    """Filter criteria applicable to call listings and CSV exports."""
+    """Filter criteria applicable to call listings, analytics, and CSV exports."""
 
     risk_level: RiskLevel | None = None
     agent_id: str | None = None
     search: str | None = None
     start_date: datetime | None = None
     end_date: datetime | None = None
+    category: str | None = None
+    decision: EnforcementDecision | None = None
 
 
 def parse_date_bound(raw: str | None, *, is_end: bool = False) -> datetime | None:
@@ -56,10 +58,19 @@ def build_filtered_calls_query(
             joinedload(Call.audit_result).selectinload(AuditResult.violations)
         )
 
+    joined_audit = False
+    if filters.risk_level is not None or filters.decision is not None or filters.category is not None:
+        stmt = stmt.join(Call.audit_result)
+        joined_audit = True
+
     if filters.risk_level is not None:
-        stmt = stmt.join(Call.audit_result).where(
-            AuditResult.risk_level == filters.risk_level
-        )
+        stmt = stmt.where(AuditResult.risk_level == filters.risk_level)
+
+    if filters.decision is not None:
+        stmt = stmt.where(AuditResult.enforcement_decision == filters.decision)
+
+    if filters.category is not None and joined_audit:
+        stmt = stmt.where(AuditResult.violations.any(Violation.category == filters.category))
 
     if filters.agent_id is not None:
         stmt = stmt.where(Call.agent_id == filters.agent_id)

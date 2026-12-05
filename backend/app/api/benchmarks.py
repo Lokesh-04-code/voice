@@ -12,6 +12,7 @@ RESULTS_DIR = (
     Path(__file__).resolve().parent.parent.parent.parent / "benchmark" / "results"
 )
 DEFAULT_SUMMARY_PATH = RESULTS_DIR / "benchmark_summary.json"
+DEFAULT_HYBRID_EVAL_PATH = RESULTS_DIR / "hybrid_evaluation_report.json"
 EXPECTED_ARTIFACT_NAMES = (
     "benchmark_summary.json",
     "benchmark_results.csv",
@@ -23,6 +24,11 @@ EXPECTED_ARTIFACT_NAMES = (
 def get_benchmark_summary_path() -> Path:
     """Return path to the latest generated benchmark summary JSON."""
     return DEFAULT_SUMMARY_PATH
+
+
+def get_hybrid_evaluation_path() -> Path:
+    """Return path to the latest generated hybrid AI evaluation JSON."""
+    return DEFAULT_HYBRID_EVAL_PATH
 
 
 def get_artifact_availability(results_dir: Path | None = None) -> dict[str, bool]:
@@ -67,5 +73,41 @@ def get_latest_benchmark() -> dict[str, Any]:
     return {
         "status": "available",
         "artifacts": artifacts,
+        **data,
+    }
+
+
+@router.get(
+    "/hybrid",
+    summary="Get deterministic vs LLM-only vs hybrid AI safety evaluation metrics",
+)
+def get_hybrid_evaluation() -> dict[str, Any]:
+    """Return actual generated hybrid evaluation report, or pending state if absent."""
+    report_path = get_hybrid_evaluation_path()
+    if not report_path.exists():
+        return {
+            "status": "pending",
+            "message": (
+                "Hybrid AI evaluation report has not been generated yet. "
+                "Run benchmark/evaluate_hybrid.py to generate measured comparisons."
+            ),
+        }
+
+    try:
+        data = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to read hybrid evaluation report: {exc}",
+        ) from exc
+
+    if not isinstance(data, dict):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Hybrid evaluation report has invalid JSON root structure.",
+        )
+
+    return {
+        "status": "available",
         **data,
     }

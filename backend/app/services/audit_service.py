@@ -558,9 +558,21 @@ class AuditService:
             base_stmt = build_filtered_calls_query(filters, include_violations=False)
 
             count_stmt = select(func.count(Call.call_id))
+            if (
+                filters.risk_level is not None
+                or filters.decision is not None
+                or filters.category is not None
+            ):
+                count_stmt = count_stmt.join(Call.audit_result)
             if filters.risk_level is not None:
-                count_stmt = count_stmt.join(Call.audit_result).where(
-                    AuditResult.risk_level == filters.risk_level
+                count_stmt = count_stmt.where(AuditResult.risk_level == filters.risk_level)
+            if filters.decision is not None:
+                count_stmt = count_stmt.where(
+                    AuditResult.enforcement_decision == filters.decision
+                )
+            if filters.category is not None:
+                count_stmt = count_stmt.where(
+                    AuditResult.violations.any(Violation.category == filters.category)
                 )
             if filters.agent_id is not None:
                 count_stmt = count_stmt.where(Call.agent_id == filters.agent_id)

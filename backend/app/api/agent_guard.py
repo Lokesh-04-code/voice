@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_audit_service
+from app.api.dependencies import get_audit_service, verify_monitoring_api_key
 from app.database import get_db
 from app.engine.invariant_checker import DEFAULT_INVARIANTS, EnforcementDecision, InvariantRegistry
 from app.models.schemas import (
@@ -15,7 +15,11 @@ from app.models.schemas import (
 )
 from app.services.audit_service import AuditService
 
-router = APIRouter(prefix="/agent", tags=["Agent Guard & Invariants"])
+router = APIRouter(
+    prefix="/agent",
+    tags=["Agent Guard & Invariants"],
+    dependencies=[Depends(verify_monitoring_api_key)],
+)
 
 
 @router.post(

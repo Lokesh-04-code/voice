@@ -18,6 +18,7 @@ from app.api.benchmarks import router as benchmarks_router
 from app.api.calls import router as calls_router
 from app.api.health import router as health_router
 from app.api.policies import router as policies_router
+from app.api.realtime import router as realtime_router
 from app.api.reports import router as reports_router
 from app.config import Settings, get_settings
 from app.database import (
@@ -193,6 +194,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(health_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(calls_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(agent_guard_router, prefix=resolved_settings.api_v1_prefix)
+    application.include_router(realtime_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(analytics_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(benchmarks_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(policies_router, prefix=resolved_settings.api_v1_prefix)

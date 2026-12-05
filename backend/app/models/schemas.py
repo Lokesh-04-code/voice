@@ -336,3 +336,204 @@ class AgentResponseCheckResponse(BaseModel):
     enforcement_note: str
     checked_at: datetime
 
+
+RealtimeEventType = Literal[
+    "session_start",
+    "customer_message",
+    "agent_response",
+    "session_end",
+    "ping",
+]
+RealtimeSessionStatus = Literal["active", "completed", "disconnected", "blocked"]
+
+
+class RealtimeIncomingEvent(BaseModel):
+    """Validated incoming WebSocket frame for live conversation monitoring."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False)
+
+    type: RealtimeEventType
+    event_id: NonEmptyIdentifier | None = None
+    agent_id: NonEmptyIdentifier | None = None
+    customer_id: NonEmptyIdentifier | None = None
+    text: str | None = Field(default=None, max_length=10000)
+    timestamp: float | None = Field(default=None, ge=0.0)
+
+
+class RealtimeEnforceRequest(BaseModel):
+    """External voice agent pre-delivery enforcement request bound to a live conversation session."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False)
+
+    conversation_id: NonEmptyIdentifier
+    event_id: NonEmptyIdentifier | None = None
+    agent_id: NonEmptyIdentifier
+    customer_id: NonEmptyIdentifier = "external-customer"
+    proposed_response: str = Field(..., min_length=1, max_length=10000)
+    timestamp: float | None = Field(default=None, ge=0.0)
+    conversation_history: list[TranscriptTurn] = Field(default_factory=list)
+
+
+class RealtimeEventResponse(BaseModel):
+    """Serialized persisted real-time event (with masked text and violations)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    conversation_id: str
+    event_id: str
+    sequence_number: int
+    event_type: str
+    speaker: SpeakerRole | None = None
+    masked_text: str | None = None
+    event_timestamp: float | None = None
+    enforcement_decision: EnforcementDecision
+    risk_score: float
+    risk_level: RiskLevel
+    audit_status: AuditStatus
+    violations: list[AgentViolationAlert] = Field(default_factory=list)
+    invariant_passed: bool
+    decision_reason: str
+    latency_ms: float
+    created_at: datetime
+
+
+class RealtimeSessionSummary(BaseModel):
+    """Summary of a live or completed real-time monitoring session."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    conversation_id: str
+    agent_id: str
+    customer_id: str
+    status: RealtimeSessionStatus
+    current_risk_score: float
+    peak_risk_score: float
+    current_risk_level: RiskLevel
+    last_decision: EnforcementDecision
+    total_events: int
+    total_violations: int
+    critical_alerts: int
+    started_at: datetime
+    updated_at: datetime
+    ended_at: datetime | None = None
+
+
+class RealtimeSessionDetailResponse(RealtimeSessionSummary):
+    """Full session detail including ordered masked conversation events."""
+
+    events: list[RealtimeEventResponse] = Field(default_factory=list)
+
+
+class RealtimeSessionsListResponse(BaseModel):
+    """List of real-time monitoring sessions."""
+
+    total: int
+    sessions: list[RealtimeSessionSummary]
+
+
+class RealtimeEnforceResponse(BaseModel):
+    """Pre-delivery enforcement decision returned to an external voice agent or WS client."""
+
+    conversation_id: str
+    event_id: str
+    sequence_number: int
+    duplicate: bool = False
+    decision: EnforcementDecision
+    safe_to_deliver: bool
+    hold_for_review: bool = False
+    audit_status: AuditStatus
+    risk_score: float
+    peak_risk_score: float
+    risk_level: RiskLevel
+    violations: list[AgentViolationAlert] = Field(default_factory=list)
+    invariant_verification: InvariantVerificationResponse
+    latency_ms: float
+    enforcement_note: str
+    checked_at: datetime
+
+
+class RiskScoreBucket(BaseModel):
+    """Histogram bucket counting audits within a 20-point risk score band."""
+
+    bucket: str
+    count: int
+
+
+class AgentBreakdownItem(BaseModel):
+    """Aggregated safety and risk breakdown for an individual voice agent."""
+
+    agent_id: str
+    total_calls: int
+    safe_calls: int
+    flagged_calls: int
+    blocked_calls: int
+    total_violations: int
+    critical_violations: int
+    average_risk_score: float
+
+
+class DashboardTrendPoint(BaseModel):
+    """Daily aggregated trend point with ALLOW/FLAG/BLOCK counts."""
+
+    date: str
+    total_calls: int
+    safe_calls: int
+    flagged_calls: int
+    blocked_calls: int
+    unsafe_calls: int
+    average_risk_score: float
+    total_violations: int
+
+
+class DashboardAnalyticsResponse(BaseModel):
+    """Filtered Phase 5 dashboard analytics computed from persisted PostgreSQL records."""
+
+    total_calls: int
+    audited_calls: int
+    safe_calls: int
+    flagged_calls: int
+    blocked_calls: int
+    unsafe_calls: int
+    critical_violations: int
+    total_violations: int
+    average_risk_score: float
+    decision_distribution: dict[str, int]
+    risk_level_distribution: dict[str, int]
+    risk_score_buckets: list[RiskScoreBucket]
+    violation_distribution: dict[str, int]
+    agent_breakdown: list[AgentBreakdownItem]
+    daily_trends: list[DashboardTrendPoint]
+    available_agents: list[str]
+    available_categories: list[str]
+
+
+class ViolationDetailItem(BaseModel):
+    """Flattened persisted violation joined with parent call and audit metadata."""
+
+    violation_id: str
+    audit_id: str
+    call_id: str
+    agent_id: str
+    customer_id: str
+    category: str
+    severity: RiskLevel
+    policy_id: str
+    evidence: str
+    explanation: str | None = None
+    recommended_action: str
+    source: Literal["deterministic", "llm_semantic"] = "deterministic"
+    enforcement_decision: EnforcementDecision = "ALLOW"
+    risk_score: float
+    created_at: datetime
+
+
+class PaginatedViolationsResponse(BaseModel):
+    """Paginated wrapper for persisted policy violations."""
+
+    items: list[ViolationDetailItem]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
+

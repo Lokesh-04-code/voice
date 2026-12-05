@@ -45,6 +45,18 @@ class CallNotFoundError(VoiceGuardError):
         )
 
 
+class SessionNotFoundError(VoiceGuardError):
+    """Raised when a requested real-time conversation_id cannot be located."""
+
+    def __init__(self, conversation_id: str) -> None:
+        super().__init__(
+            message=f"Realtime session '{conversation_id}' was not found.",
+            status_code=404,
+            error_code="SESSION_NOT_FOUND",
+            details={"conversation_id": conversation_id},
+        )
+
+
 class BatchLimitExceededError(VoiceGuardError):
     """Raised when a batch request exceeds the configured maximum batch size."""
 

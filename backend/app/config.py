@@ -70,6 +70,11 @@ class Settings(BaseSettings):
     llm_cost_per_1k_input_tokens: float = Field(default=0.00015, ge=0.0)
     llm_cost_per_1k_output_tokens: float = Field(default=0.00060, ge=0.0)
 
+    # Real-time monitoring & enforcement security settings
+    monitoring_api_key: str = Field(default="")
+    monitoring_auth_required: bool = Field(default=False)
+    realtime_eval_timeout_sec: float = Field(default=10.0, ge=0.5, le=120.0)
+
     cors_origins: list[str] = Field(
         default_factory=lambda: [
             "http://localhost:5173",
